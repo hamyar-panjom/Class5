@@ -1,0 +1,11 @@
+{
+  "name": "همیار پایه پنجم | کلاس آقای آهنگر",
+  "short_name": "همیار پنجم",
+  "description": "سامانه پیگیری مطالعه روزانه، کنترل موبایل و کارنامه کلاس پنجم آقای آهنگر",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "dir": "rtl",
+  "lang": "fa"
+}
