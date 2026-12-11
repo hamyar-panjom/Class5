@@ -83,16 +83,16 @@
 <body class="min-h-screen pb-24 select-none">
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] w-max px-4 py-3 rounded-2xl shadow-2xl border border-white/10 text-xs sm:text-sm font-bold text-white transition-all duration-200 flex items-center gap-2">
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] hidden max-w-[92vw] w-max px-4 py-3 rounded-2xl shadow-2xl border border-white/10 text-xs sm:text-sm font-bold text-white transition-all duration-200 flex items-center gap-2">
     <span id="toast-icon"></span>
     <span id="toast-msg"></span>
   </div>
 
   <!-- Loading Overlay -->
-  <div id="loading-overlay" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center">
+  <div id="loading-overlay" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[60] flex items-center justify-center">
     <div class="bg-slate-900 border border-slate-700/80 rounded-3xl p-6 shadow-2xl flex flex-col items-center gap-3 max-w-xs mx-4 text-center">
       <div class="w-10 h-10 border-4 border-teal-400 border-t-transparent rounded-full animate-spin"></div>
-      <p class="text-sm font-extrabold text-slate-100">در حال اتصال به سامانه کلاس...</p>
+      <p id="loading-title" class="text-sm font-extrabold text-slate-100">در حال اتصال به سامانه کلاس...</p>
       <p class="text-xs text-slate-400">کلاس پنجم — آقای آهنگر</p>
     </div>
   </div>
@@ -165,15 +165,19 @@
         </div>
       </div>
 
-      <!-- Parent Navigation Tabs -->
-      <div class="grid grid-cols-3 gap-1.5 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
-        <button id="ptab-daily" onclick="switchParentTab('daily')" class="py-2.5 px-2 rounded-xl text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all">
-          📝 گزارش روزانه
+      <!-- Parent Navigation Tabs (4 Tabs) -->
+      <div class="grid grid-cols-4 gap-1 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
+        <button id="ptab-daily" onclick="switchParentTab('daily')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all">
+          📝 گزارش
         </button>
-        <button id="ptab-grades" onclick="switchParentTab('grades')" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
-          🔒 کارنامه محرمانه
+        <button id="ptab-exams" onclick="switchParentTab('exams')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative">
+          📄 آزمون‌ها
+          <span id="ptab-exams-dot" class="hidden absolute top-1.5 left-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
         </button>
-        <button id="ptab-settings" onclick="switchParentTab('settings')" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+        <button id="ptab-grades" onclick="switchParentTab('grades')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+          🔒 کارنامه
+        </button>
+        <button id="ptab-settings" onclick="switchParentTab('settings')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
           🔐 رمز ولی
         </button>
       </div>
@@ -338,10 +342,50 @@
         </div>
       </div>
 
-      <!-- PARENT SUB-TAB 2: CONFIDENTIAL GRADES & PROGRESS -->
+      <!-- PARENT SUB-TAB 2: EXAMS (DOWNLOAD QUESTIONS & UPLOAD ANSWERS) -->
+      <div id="parent-sub-exams" class="hidden space-y-4 animate-fade">
+        <div id="parent-exams-setup-warn" class="hidden card-dark rounded-3xl p-4 border-amber-500/40 text-xs text-amber-200 leading-relaxed">
+          ⚠️ بخش آزمون‌ها هنوز توسط معلم در دیتابیس فعال نشده است.
+        </div>
+
+        <!-- PIN Lock Box for Exams -->
+        <div id="parent-exams-lock-box" class="card-dark rounded-3xl p-5 text-center space-y-4 border-teal-500/30">
+          <div class="w-12 h-12 rounded-2xl bg-teal-500/15 border border-teal-500/30 text-teal-300 flex items-center justify-center text-2xl mx-auto">
+            📄
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-sm sm:text-base font-extrabold text-white">بخش آزمون‌ها و ارسال برگه پاسخ</h3>
+            <p id="lock-exams-subtitle" class="text-xs text-slate-400 leading-relaxed">
+              برای دریافت سوالات و ارسال اختصاصی برگه پاسخ فرزندتان، رمز ۴ رقمی ولی را وارد کنید.
+            </p>
+          </div>
+          <div class="max-w-xs mx-auto flex items-center gap-2">
+            <input id="unlock-exams-pin" type="password" inputmode="numeric" maxlength="4" placeholder="رمز ۴ رقمی" class="w-32 text-center tracking-widest font-extrabold text-base bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 rounded-2xl px-3 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500" onkeydown="if(event.key==='Enter') unlockStudentPrivateArea('unlock-exams-pin')" />
+            <button type="button" onclick="unlockStudentPrivateArea('unlock-exams-pin')" class="flex-1 bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-lg active:scale-95 transition-all">
+              🔓 ورود به آزمون‌ها
+            </button>
+          </div>
+        </div>
+
+        <!-- Unlocked Exams Content -->
+        <div id="parent-exams-unlocked-content" class="hidden space-y-4">
+          <div class="bg-teal-950/60 border border-teal-700/40 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <span id="unlocked-exams-badge" class="font-extrabold text-teal-300">📄 آزمون‌های اختصاصی دانش‌آموز</span>
+            <button type="button" onclick="lockStudentPrivateArea()" class="text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-1 rounded-xl">
+              🔒 قفل کردن
+            </button>
+          </div>
+
+          <div id="parent-exams-list" class="space-y-3.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- PARENT SUB-TAB 3: CONFIDENTIAL GRADES & PROGRESS -->
       <div id="parent-sub-grades" class="hidden space-y-4 animate-fade">
 
-        <!-- Confidential PIN Gate (Shown until student's parent PIN is verified) -->
+        <!-- Confidential PIN Gate -->
         <div id="parent-grades-lock-box" class="card-dark rounded-3xl p-5 text-center space-y-4 border-amber-500/30">
           <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center text-2xl mx-auto">
             🔒
@@ -353,8 +397,8 @@
             </p>
           </div>
           <div class="max-w-xs mx-auto flex items-center gap-2">
-            <input id="unlock-grades-pin" type="password" inputmode="numeric" maxlength="4" placeholder="رمز ۴ رقمی" class="w-32 text-center tracking-widest font-extrabold text-base bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 rounded-2xl px-3 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500" onkeydown="if(event.key==='Enter') unlockStudentGrades()" />
-            <button type="button" onclick="unlockStudentGrades()" class="flex-1 bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-lg active:scale-95 transition-all">
+            <input id="unlock-grades-pin" type="password" inputmode="numeric" maxlength="4" placeholder="رمز ۴ رقمی" class="w-32 text-center tracking-widest font-extrabold text-base bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 rounded-2xl px-3 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500" onkeydown="if(event.key==='Enter') unlockStudentPrivateArea('unlock-grades-pin')" />
+            <button type="button" onclick="unlockStudentPrivateArea('unlock-grades-pin')" class="flex-1 bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-lg active:scale-95 transition-all">
               🔓 مشاهده کارنامه
             </button>
           </div>
@@ -362,10 +406,9 @@
 
         <!-- Unlocked Confidential Report Card Content -->
         <div id="parent-grades-unlocked-content" class="hidden space-y-4">
-          <!-- Confidential Strip -->
           <div class="bg-emerald-950/60 border border-emerald-700/40 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
             <span id="unlocked-student-badge" class="font-extrabold text-emerald-300">🔓 کارنامه اختصاصی دانش‌آموز</span>
-            <button type="button" onclick="lockStudentGrades()" class="text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-1 rounded-xl">
+            <button type="button" onclick="lockStudentPrivateArea()" class="text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-1 rounded-xl">
               🔒 قفل کردن
             </button>
           </div>
@@ -419,13 +462,13 @@
         </div>
       </div>
 
-      <!-- PARENT SUB-TAB 3: CHANGE PARENT PIN -->
+      <!-- PARENT SUB-TAB 4: CHANGE PARENT PIN -->
       <div id="parent-sub-settings" class="hidden space-y-4 animate-fade">
         <div class="card-dark rounded-3xl p-5 space-y-4">
           <div>
             <h3 class="text-base font-extrabold text-white">🔐 تغییر رمز ۴ رقمی ولی</h3>
             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-              این رمز مخصوص پدر یا مادر است تا هم گزارش مطالعه با تایید شما ثبت شود و هم کارنامه نمرات فرزندتان محرمانه بماند. رمز را با اعداد انگلیسی (مثلاً <span class="ltr-num font-bold text-slate-200">2580</span>) وارد کنید.
+              این رمز مخصوص پدر یا مادر است تا هم گزارش مطالعه با تایید شما ثبت شود و هم آزمون‌ها و کارنامه نمرات فرزندتان محرمانه بماند. رمز را با اعداد انگلیسی (مثلاً <span class="ltr-num font-bold text-slate-200">2580</span>) وارد کنید.
             </p>
           </div>
 
@@ -468,16 +511,19 @@
         </button>
       </div>
 
-      <!-- Teacher Navigation Tabs -->
-      <div class="grid grid-cols-3 gap-1.5 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
-        <button id="ttab-monitor" onclick="switchTeacherTab('monitor')" class="py-2.5 px-2 rounded-xl text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all">
-          👁️ دیدبانی کلاس
+      <!-- Teacher Navigation Tabs (4 Tabs) -->
+      <div class="grid grid-cols-4 gap-1 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
+        <button id="ttab-monitor" onclick="switchTeacherTab('monitor')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all">
+          👁️ دیدبانی
         </button>
-        <button id="ttab-grades" onclick="switchTeacherTab('grades')" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
-          ✍️ ثبت نمرات
+        <button id="ttab-exams" onclick="switchTeacherTab('exams')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+          📄 آزمون‌ها
         </button>
-        <button id="ttab-manage" onclick="switchTeacherTab('manage')" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
-          ⚙️ مدیریت کلاس
+        <button id="ttab-grades" onclick="switchTeacherTab('grades')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+          ✍️ نمرات
+        </button>
+        <button id="ttab-manage" onclick="switchTeacherTab('manage')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+          ⚙️ مدیریت
         </button>
       </div>
 
@@ -523,7 +569,88 @@
         </div>
       </div>
 
-      <!-- TEACHER SUB-TAB 2: BATCH GRADES -->
+      <!-- TEACHER SUB-TAB 2: EXAMS MANAGEMENT -->
+      <div id="teacher-sub-exams" class="hidden space-y-4 animate-fade">
+        <div id="teacher-exams-setup-warn" class="hidden bg-amber-950/80 border border-amber-600/50 rounded-3xl p-4 text-xs text-amber-200 leading-relaxed space-y-1">
+          <div class="font-extrabold text-amber-300">⚠️ جدول‌های بخش آزمون هنوز در Supabase ساخته نشده‌اند</div>
+          <p>کد SQL بخش آزمون را یک‌بار در بخش SQL Editor پنل Supabase اجرا کنید و سپس دکمه «بروزرسانی» را بزنید.</p>
+        </div>
+
+        <!-- Create New Exam Card -->
+        <div class="card-dark rounded-3xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+              <span>➕</span>
+              <span>انتشار آزمون یا کاربرگ جدید</span>
+            </h3>
+            <span class="text-[10px] bg-teal-500/15 text-teal-300 border border-teal-500/30 px-2 py-0.5 rounded-lg font-bold">عکس یا PDF</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">درس</label>
+              <select id="exam-subject" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-100">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">عنوان آزمون</label>
+              <input id="exam-title" type="text" maxlength="100" placeholder="مثلاً: آزمون فصل ۳ ریاضی" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">توضیحات برای دانش‌آموزان (اختیاری)</label>
+            <textarea id="exam-desc" rows="2" maxlength="300" placeholder="مثلاً: سوالات را با خودکار آبی روی برگه بنویسید و عکس واضح ارسال کنید..." class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+          </div>
+
+          <!-- Jalali Deadline Selector -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">مهلت ارسال (روز)</label>
+              <select id="exam-deadline-day" onchange="toggleExamTimeSelect()" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-100">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+            <div id="exam-deadline-time-wrap">
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">ساعت پایان مهلت</label>
+              <select id="exam-deadline-time" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-100">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400">بعد از پایان مهلت، امکان ارسال باز می‌ماند ولی کنار نام دانش‌آموز برچسب <span class="text-amber-300 font-bold">«ارسال با تأخیر»</span> ثبت می‌شود.</p>
+
+          <!-- Question File Upload -->
+          <div class="space-y-1.5">
+            <label class="block text-[11px] font-bold text-slate-300">فایل سوالات (PDF یا چند عکس):</label>
+            <label class="flex flex-col items-center justify-center gap-1.5 w-full p-4 rounded-2xl border-2 border-dashed border-slate-700 hover:border-teal-500/70 bg-slate-950/70 cursor-pointer transition-all text-center">
+              <span class="text-2xl">📎</span>
+              <span class="text-xs font-extrabold text-teal-300">انتخاب فایل سوال (PDF یا عکس از گالری)</span>
+              <span class="text-[10px] text-slate-400">حداکثر ۶ فایل • عکس‌ها خودکار کم‌حجم می‌شوند</span>
+              <input id="exam-question-files" type="file" multiple accept="image/*,application/pdf" onchange="previewTeacherQuestionFiles()" class="hidden" />
+            </label>
+            <div id="exam-question-files-preview" class="space-y-1 text-[11px] text-teal-300"></div>
+          </div>
+
+          <button type="button" onclick="createNewExam()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-sm py-3.5 rounded-2xl shadow-lg active:scale-98 transition-all">
+            🚀 انتشار آزمون برای کلاس
+          </button>
+        </div>
+
+        <!-- Published Exams List -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-sm font-extrabold text-white">📚 لیست آزمون‌های منتشرشده</h3>
+            <span id="teacher-exams-count-badge" class="text-[11px] text-slate-400 font-bold">۰ آزمون</span>
+          </div>
+          <div id="teacher-exams-list" class="space-y-3">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- TEACHER SUB-TAB 3: BATCH GRADES -->
       <div id="teacher-sub-grades" class="hidden space-y-4 animate-fade">
         <div class="card-dark rounded-3xl p-4 space-y-3.5">
           <h3 class="text-sm font-extrabold text-white">✍️ ثبت گروهی نمرات کلاس</h3>
@@ -575,7 +702,7 @@
         </div>
       </div>
 
-      <!-- TEACHER SUB-TAB 3: CLASS MANAGEMENT -->
+      <!-- TEACHER SUB-TAB 4: CLASS MANAGEMENT -->
       <div id="teacher-sub-manage" class="hidden space-y-4 animate-fade">
         <!-- Export Excel/CSV -->
         <div class="card-dark rounded-3xl p-4 flex items-center justify-between gap-3">
@@ -635,7 +762,7 @@
     </div>
   </div>
 
-  <!-- Student Detail Modal (Teacher View) -->
+  <!-- Student Detail Modal (Teacher Daily Monitor) -->
   <div id="modal-student-detail" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 max-w-md w-full shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto animate-fade">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -648,6 +775,117 @@
       <div id="detail-modal-body" class="space-y-3 text-xs">
         <!-- Rendered by JS -->
       </div>
+    </div>
+  </div>
+
+  <!-- Exam Submissions List Modal (Teacher View) -->
+  <div id="modal-exam-submissions" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 max-w-lg w-full shadow-2xl space-y-3.5 max-h-[92vh] overflow-y-auto animate-fade">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-3">
+        <div class="min-w-0">
+          <h3 id="exam-modal-title" class="text-sm sm:text-base font-extrabold text-white truncate">عنوان آزمون</h3>
+          <p id="exam-modal-meta" class="text-[11px] text-slate-400 mt-0.5">---</p>
+        </div>
+        <button onclick="closeExamSubmissionsModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold flex items-center justify-center shrink-0">✕</button>
+      </div>
+
+      <!-- Counters -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="bg-emerald-950/60 border border-emerald-700/50 rounded-2xl p-2.5 text-center">
+          <div id="excount-ontime" class="text-lg font-black text-emerald-400">۰</div>
+          <div class="text-[10px] font-bold text-emerald-200">✅ به‌موقع</div>
+        </div>
+        <div class="bg-amber-950/60 border border-amber-700/50 rounded-2xl p-2.5 text-center">
+          <div id="excount-late" class="text-lg font-black text-amber-400">۰</div>
+          <div class="text-[10px] font-bold text-amber-200">⏰ با تأخیر</div>
+        </div>
+        <div class="bg-rose-950/60 border border-rose-700/50 rounded-2xl p-2.5 text-center">
+          <div id="excount-missing" class="text-lg font-black text-rose-400">۲۰</div>
+          <div class="text-[10px] font-bold text-rose-200">❌ تحویل نداده</div>
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button id="efilter-all" onclick="setExamSubFilter('all')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-teal-600 text-white shrink-0">همه (۲۰)</button>
+        <button id="efilter-submitted" onclick="setExamSubFilter('submitted')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0">ارسال‌شده</button>
+        <button id="efilter-late" onclick="setExamSubFilter('late')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0">⏰ با تأخیر</button>
+        <button id="efilter-ungraded" onclick="setExamSubFilter('ungraded')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0">تصحیح‌نشده</button>
+        <button id="efilter-missing" onclick="setExamSubFilter('missing')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0">تحویل نداده</button>
+      </div>
+
+      <!-- 20 Students Submission Cards -->
+      <div id="exam-submissions-student-list" class="space-y-2">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Grade Individual Submission Modal (Teacher View) -->
+  <div id="modal-grade-submission" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 max-w-lg w-full shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto animate-fade">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h3 id="gsub-student-name" class="text-sm sm:text-base font-extrabold text-white">نام دانش‌آموز</h3>
+          <p id="gsub-exam-title" class="text-[11px] text-slate-400 mt-0.5">عنوان آزمون</p>
+        </div>
+        <button onclick="closeGradeSubmissionModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold flex items-center justify-center shrink-0">✕</button>
+      </div>
+
+      <div id="gsub-status-badges" class="flex items-center flex-wrap gap-1.5 text-[11px]"></div>
+      <div id="gsub-student-note" class="hidden bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs text-teal-200"></div>
+
+      <!-- Answer Files Gallery -->
+      <div class="space-y-2">
+        <div class="text-xs font-extrabold text-slate-200">📎 برگه پاسخ ارسالی (برای بزرگ‌نمایی روی عکس بزنید):</div>
+        <div id="gsub-files-gallery" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- Grading Controls -->
+      <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+        <div class="text-xs font-extrabold text-teal-300">✍️ ثبت نمره و بازخورد آقای آهنگر</div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">نوع نمره</label>
+            <select id="gsub-grade-type" onchange="renderGradeSubInput()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-100">
+              <option value="numeric">کمی (از ۲۰)</option>
+              <option value="qualitative">کیفی (خیلی خوب...)</option>
+            </select>
+          </div>
+          <div id="gsub-score-wrap">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">توضیح یا بازخورد معلم (برای دانش‌آموز و ولی):</label>
+          <textarea id="gsub-feedback" rows="2" maxlength="300" placeholder="مثلاً: آفرین، خیلی مرتب بود! فقط سوال ۳ را دوباره مرور کن." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-200 font-bold cursor-pointer select-none">
+          <input id="gsub-sync-grades" type="checkbox" checked class="w-4 h-4 accent-teal-500 rounded" />
+          <span>ثبت خودکار نمره در کارنامه محرمانه دانش‌آموز</span>
+        </label>
+
+        <button type="button" onclick="saveSubmissionGrade()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs sm:text-sm py-3 rounded-2xl shadow-lg active:scale-98 transition-all">
+          💾 ذخیره نمره و بازخورد
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Image Lightbox -->
+  <div id="modal-image-lightbox" class="fixed inset-0 bg-black/95 z-[65] hidden flex-col items-center justify-center p-3">
+    <div class="w-full max-w-2xl flex items-center justify-between gap-2 pb-2">
+      <span id="lightbox-caption" class="text-xs font-bold text-slate-200 truncate">پیش‌نمایش برگه</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="lightbox-download" href="#" target="_blank" download class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">⬇️ دانلود اصلی</a>
+        <button onclick="closeImageLightbox()" class="w-8 h-8 rounded-full bg-slate-800 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+    </div>
+    <div class="flex-1 w-full flex items-center justify-center overflow-auto">
+      <img id="lightbox-img" src="" alt="پیش‌نمایش" class="max-w-full max-h-[82vh] rounded-xl object-contain shadow-2xl" />
     </div>
   </div>
 
@@ -684,8 +922,14 @@
     // ==================== APP STATE ====================
     let students = [];
     let dailyLogs = [];
-    let teacherGrades = []; // Only fetched when Teacher is authenticated
-    let parentPrivateGrades = []; // Only fetched for a specific student after Parent PIN verification
+    let exams = [];
+    let examsTablesReady = true;
+
+    let teacherGrades = [];
+    let teacherExamSubmissions = [];
+
+    let parentPrivateGrades = [];
+    let parentPrivateSubmissions = [];
     let unlockedParentStudentId = null;
 
     let teacherPin = '9999';
@@ -695,6 +939,10 @@
     let parentDateOffset = 0;
     let teacherDateOffset = 0;
     let monitorFilter = 'all';
+
+    let activeExamIdForModal = null;
+    let examSubFilter = 'all';
+    let activeSubmissionForGrading = null;
 
     let formSubjects = {};
     let formPrayerFajr = false;
@@ -766,8 +1014,21 @@
       if (offsetDays === 0) relativeLabel = `امروز (${weekday})`;
       else if (offsetDays === -1) relativeLabel = `دیروز (${weekday})`;
       else if (offsetDays === -2) relativeLabel = `پریروز (${weekday})`;
+      else if (offsetDays === 1) relativeLabel = `فردا (${weekday})`;
+      else if (offsetDays === 2) relativeLabel = `پس‌فردا (${weekday})`;
 
       return { iso, jalaliFormatted, jalaliShort, relativeLabel, weekday };
+    }
+
+    function formatIsoDateTimeJalali(isoStr) {
+      if (!isoStr) return '---';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '---';
+      const [jy, jm, jd] = gregorianToJalali(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      const weekday = PERSIAN_WEEKDAYS[d.getDay()];
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${weekday} ${toPersianDigits(jd)} ${JALALI_MONTHS[jm - 1]} — ساعت ${toPersianDigits(hh)}:${toPersianDigits(min)}`;
     }
 
     function formatMinutesPersian(mins) {
@@ -780,6 +1041,12 @@
       return `${toPersianDigits(h)} ساعت و ${toPersianDigits(rem)} دقیقه`;
     }
 
+    function formatFileSizeKB(bytes) {
+      const kb = Math.max(1, Math.round((Number(bytes) || 0) / 1024));
+      if (kb >= 1024) return `${toPersianDigits((kb / 1024).toFixed(1))} مگابایت`;
+      return `${toPersianDigits(kb)} کیلوبایت`;
+    }
+
     // ==================== UI FEEDBACK ====================
     let toastTimer = null;
     function showToast(msg, type = 'success') {
@@ -787,7 +1054,7 @@
       const icon = document.getElementById('toast-icon');
       const text = document.getElementById('toast-msg');
 
-      el.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] w-max px-4 py-3 rounded-2xl shadow-2xl border border-white/10 text-xs sm:text-sm font-bold text-white transition-all duration-200 flex items-center gap-2';
+      el.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] w-max px-4 py-3 rounded-2xl shadow-2xl border border-white/10 text-xs sm:text-sm font-bold text-white transition-all duration-200 flex items-center gap-2';
       if (type === 'error') {
         el.classList.add('bg-rose-600');
         icon.textContent = '⚠️';
@@ -803,11 +1070,13 @@
       el.classList.remove('hidden');
 
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
     }
 
-    function setLoading(show) {
+    function setLoading(show, text = 'در حال اتصال به سامانه کلاس...') {
       const overlay = document.getElementById('loading-overlay');
+      const titleEl = document.getElementById('loading-title');
+      if (titleEl) titleEl.textContent = text;
       if (show) overlay.classList.remove('hidden');
       else overlay.classList.add('hidden');
     }
@@ -816,19 +1085,49 @@
     function populateSubjectDropdowns() {
       const parentFilter = document.getElementById('parent-grade-filter');
       const teacherSub = document.getElementById('grade-subject');
+      const examSub = document.getElementById('exam-subject');
 
       const optionsHtml = SUBJECTS.map(s => `<option value="${s.key}">${s.label}</option>`).join('');
-      if (parentFilter) {
-        parentFilter.innerHTML = `<option value="all">همه درس‌ها</option>` + optionsHtml;
+      if (parentFilter) parentFilter.innerHTML = `<option value="all">همه درس‌ها</option>` + optionsHtml;
+      if (teacherSub) teacherSub.innerHTML = optionsHtml;
+      if (examSub) examSub.innerHTML = optionsHtml;
+    }
+
+    function populateDeadlineDropdowns() {
+      const daySel = document.getElementById('exam-deadline-day');
+      const timeSel = document.getElementById('exam-deadline-time');
+      if (!daySel || !timeSel) return;
+
+      let dayHtml = '';
+      for (let i = 0; i <= 21; i++) {
+        const info = getDateInfoByOffset(i);
+        const label = i <= 2 ? `${info.relativeLabel} — ${info.jalaliShort}` : info.jalaliFormatted;
+        dayHtml += `<option value="${info.iso}" ${i === 1 ? 'selected' : ''}>${label}</option>`;
       }
-      if (teacherSub) {
-        teacherSub.innerHTML = optionsHtml;
+      dayHtml += `<option value="none">بدون مهلت زمانی</option>`;
+      daySel.innerHTML = dayHtml;
+
+      let timeHtml = '';
+      for (let h = 8; h <= 23; h++) {
+        ['00', '30'].forEach(m => {
+          const val = `${String(h).padStart(2, '0')}:${m}`;
+          timeHtml += `<option value="${val}" ${val === '22:00' ? 'selected' : ''}>ساعت ${toPersianDigits(val)}</option>`;
+        });
       }
+      timeSel.innerHTML = timeHtml;
+    }
+
+    function toggleExamTimeSelect() {
+      const dayVal = document.getElementById('exam-deadline-day').value;
+      const wrap = document.getElementById('exam-deadline-time-wrap');
+      if (dayVal === 'none') wrap.classList.add('opacity-40', 'pointer-events-none');
+      else wrap.classList.remove('opacity-40', 'pointer-events-none');
     }
 
     async function initApp() {
       formSubjects = getEmptySubjectsMap();
       populateSubjectDropdowns();
+      populateDeadlineDropdowns();
       document.getElementById('header-today-date').textContent = getDateInfoByOffset(0).jalaliFormatted;
       document.getElementById('db-error-banner').classList.add('hidden');
       setLoading(true);
@@ -854,18 +1153,22 @@
       const queries = [
         sb.from('students').select('*').order('id', { ascending: true }),
         sb.from('daily_logs').select('*').order('log_date', { ascending: false }),
-        sb.from('app_settings').select('*')
+        sb.from('app_settings').select('*'),
+        sb.from('exams').select('*').order('created_at', { ascending: false })
       ];
 
       if (isTeacherUnlocked) {
         queries.push(sb.from('grades').select('*').order('created_at', { ascending: false }));
+        queries.push(sb.from('exam_submissions').select('*').order('submitted_at', { ascending: false }));
       }
 
       const results = await Promise.all(queries);
       const resStudents = results[0];
       const resLogs = results[1];
       const resSettings = results[2];
-      const resGrades = isTeacherUnlocked ? results[3] : null;
+      const resExams = results[3];
+      const resGrades = isTeacherUnlocked ? results[4] : null;
+      const resExamSubs = isTeacherUnlocked ? results[5] : null;
 
       if (resStudents.error) throw resStudents.error;
       if (resLogs.error) throw resLogs.error;
@@ -873,8 +1176,22 @@
 
       students = resStudents.data || [];
       dailyLogs = resLogs.data || [];
-      if (isTeacherUnlocked && resGrades) {
-        teacherGrades = resGrades.data || [];
+
+      if (resExams.error) {
+        examsTablesReady = false;
+        exams = [];
+      } else {
+        examsTablesReady = true;
+        exams = resExams.data || [];
+      }
+
+      if (isTeacherUnlocked) {
+        if (resGrades) teacherGrades = resGrades.data || [];
+        if (resExamSubs && !resExamSubs.error) {
+          teacherExamSubmissions = resExamSubs.data || [];
+        } else {
+          teacherExamSubmissions = [];
+        }
       }
 
       if (resSettings.data) {
@@ -886,8 +1203,15 @@
         throw new Error('جدول دانش‌آموزان خالی است.');
       }
 
+      const dotEl = document.getElementById('ptab-exams-dot');
+      if (dotEl) {
+        if (exams.length > 0) dotEl.classList.remove('hidden');
+        else dotEl.classList.add('hidden');
+      }
+
       if (isTeacherUnlocked) {
         renderTeacherMonitor();
+        renderTeacherExams();
         renderTeacherRecentGrades();
       }
       if (showSuccessToast) showToast('اطلاعات با موفقیت بروزرسانی شد');
@@ -911,6 +1235,7 @@
         viewTeacher.classList.remove('hidden');
         viewParent.classList.add('hidden');
         renderTeacherMonitor();
+        renderTeacherExams();
         renderTeacherRecentGrades();
         renderManageStudentsList();
       }
@@ -954,42 +1279,179 @@
     }
 
     function switchParentTab(tab) {
-      ['daily', 'grades', 'settings'].forEach(t => {
+      ['daily', 'exams', 'grades', 'settings'].forEach(t => {
         const btn = document.getElementById(`ptab-${t}`);
         const sec = document.getElementById(`parent-sub-${t}`);
         if (t === tab) {
-          btn.className = 'py-2.5 px-2 rounded-xl text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all';
+          btn.className = 'py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all relative';
           sec.classList.remove('hidden');
         } else {
-          btn.className = 'py-2.5 px-2 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition-all';
+          btn.className = 'py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative';
           sec.classList.add('hidden');
         }
       });
 
-      if (tab === 'grades') {
-        updateParentGradesLockUI();
+      if (tab === 'grades' || tab === 'exams') {
+        updateParentPrivateAreasUI();
       }
     }
 
     function switchTeacherTab(tab) {
-      ['monitor', 'grades', 'manage'].forEach(t => {
+      ['monitor', 'exams', 'grades', 'manage'].forEach(t => {
         const btn = document.getElementById(`ttab-${t}`);
         const sec = document.getElementById(`teacher-sub-${t}`);
         if (t === tab) {
-          btn.className = 'py-2.5 px-2 rounded-xl text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all';
+          btn.className = 'py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all';
           sec.classList.remove('hidden');
         } else {
-          btn.className = 'py-2.5 px-2 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition-all';
+          btn.className = 'py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all';
           sec.classList.add('hidden');
         }
       });
 
       if (tab === 'monitor') renderTeacherMonitor();
+      if (tab === 'exams') renderTeacherExams();
       if (tab === 'grades') {
         renderBatchGradeInputs();
         renderTeacherRecentGrades();
       }
       if (tab === 'manage') renderManageStudentsList();
+    }
+
+    // ==================== FILE COMPRESSION & STORAGE HELPERS ====================
+    async function compressImageIfNeeded(file) {
+      if (!file.type || !file.type.startsWith('image/')) {
+        const ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf';
+        return { blob: file, ext, contentType: file.type || 'application/pdf' };
+      }
+
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const MAX_DIM = 1600;
+            let w = img.width;
+            let h = img.height;
+            if (w > MAX_DIM || h > MAX_DIM) {
+              if (w > h) {
+                h = Math.round((h * MAX_DIM) / w);
+                w = MAX_DIM;
+              } else {
+                w = Math.round((w * MAX_DIM) / h);
+                h = MAX_DIM;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => {
+              if (blob && blob.size < file.size) {
+                resolve({ blob, ext: 'jpg', contentType: 'image/jpeg' });
+              } else {
+                const origExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+                resolve({ blob: file, ext: origExt, contentType: file.type || 'image/jpeg' });
+              }
+            }, 'image/jpeg', 0.72);
+          };
+          img.onerror = () => {
+            const origExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+            resolve({ blob: file, ext: origExt, contentType: file.type || 'image/jpeg' });
+          };
+          img.src = e.target.result;
+        };
+        reader.onerror = () => {
+          const origExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+          resolve({ blob: file, ext: origExt, contentType: file.type || 'image/jpeg' });
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadFilesToExamsBucket(fileList, folderPrefix) {
+      const filesArr = Array.from(fileList || []);
+      if (filesArr.length > 6) {
+        throw new Error('حداکثر ۶ فایل می‌توانید هم‌زمان انتخاب کنید.');
+      }
+
+      const uploaded = [];
+      for (let i = 0; i < filesArr.length; i++) {
+        const file = filesArr[i];
+        const prepared = await compressImageIfNeeded(file);
+
+        if (prepared.blob.size > 12 * 1024 * 1024) {
+          throw new Error(`حجم فایل «${file.name}» بیش از ۱۲ مگابایت است.`);
+        }
+
+        const rand = Math.random().toString(36).slice(2, 8);
+        const path = `${folderPrefix}/${Date.now()}_${i}_${rand}.${prepared.ext}`;
+
+        const { error: upErr } = await sb.storage
+          .from('exams')
+          .upload(path, prepared.blob, {
+            contentType: prepared.contentType,
+            upsert: false
+          });
+
+        if (upErr) throw upErr;
+
+        const { data: urlData } = sb.storage.from('exams').getPublicUrl(path);
+        uploaded.push({
+          name: file.name,
+          path,
+          url: urlData.publicUrl,
+          type: prepared.contentType,
+          size: prepared.blob.size
+        });
+      }
+      return uploaded;
+    }
+
+    function openImageLightbox(url, caption) {
+      document.getElementById('lightbox-img').src = url;
+      document.getElementById('lightbox-caption').textContent = caption || 'پیش‌نمایش برگه';
+      document.getElementById('lightbox-download').href = url;
+      const modal = document.getElementById('modal-image-lightbox');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeImageLightbox() {
+      const modal = document.getElementById('modal-image-lightbox');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('lightbox-img').src = '';
+    }
+
+    function renderFileChipsHtml(files, emptyText = 'فایلی ثبت نشده است') {
+      if (!files || files.length === 0) {
+        return `<div class="text-[11px] text-slate-500">${emptyText}</div>`;
+      }
+      return `
+        <div class="flex flex-wrap gap-2">
+          ${files.map((f, idx) => {
+            const isImg = (f.type || '').startsWith('image/');
+            if (isImg) {
+              return `
+                <button type="button" data-lb-url="${escapeHtml(f.url)}" data-lb-name="${escapeHtml(f.name || `برگه ${idx + 1}`)}" onclick="openImageLightbox(this.dataset.lbUrl, this.dataset.lbName)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/35 text-teal-200 text-[11px] font-bold active:scale-95 transition-all">
+                  <span>🖼️</span>
+                  <span>تصویر ${toPersianDigits(idx + 1)}</span>
+                </button>
+              `;
+            }
+            return `
+              <a href="${escapeHtml(f.url)}" target="_blank" rel="noopener noreferrer" download class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-[11px] font-bold active:scale-95 transition-all">
+                <span>📥</span>
+                <span>دانلود فایل ${toPersianDigits(idx + 1)} (PDF)</span>
+              </a>
+            `;
+          }).join('')}
+        </div>
+      `;
     }
 
     // ==================== PARENT LOGIC ====================
@@ -1021,7 +1483,8 @@
       }
       unlockedParentStudentId = null;
       parentPrivateGrades = [];
-      updateParentGradesLockUI();
+      parentPrivateSubmissions = [];
+      updateParentPrivateAreasUI();
       loadParentFormForCurrentSelection();
     }
 
@@ -1269,7 +1732,7 @@
         updated_at: new Date().toISOString()
       };
 
-      setLoading(true);
+      setLoading(true, 'در حال ذخیره گزارش...');
       try {
         const { error } = await sb
           .from('daily_logs')
@@ -1313,7 +1776,7 @@
         return;
       }
 
-      setLoading(true);
+      setLoading(true, 'در حال تغییر رمز...');
       try {
         const { error } = await sb
           .from('students')
@@ -1335,72 +1798,326 @@
       }
     }
 
-    // ==================== CONFIDENTIAL STUDENT GRADES & PARENT FEEDBACK ====================
-    function updateParentGradesLockUI() {
+    // ==================== UNIFIED PARENT PRIVATE LOCK (GRADES + EXAMS) ====================
+    function updateParentPrivateAreasUI() {
       const st = getSelectedParentStudent();
       if (!st) return;
 
-      const lockBox = document.getElementById('parent-grades-lock-box');
-      const unlockedBox = document.getElementById('parent-grades-unlocked-content');
       const stName = st.name.startsWith('Student ')
         ? `دانش‌آموز شماره ${toPersianDigits(st.id)}`
         : st.name;
 
       document.getElementById('lock-student-subtitle').textContent =
         `برای مشاهده کارنامه و نمرات محرمانه «${stName}»، رمز ۴ رقمی ولی را وارد کنید.`;
+      document.getElementById('lock-exams-subtitle').textContent =
+        `برای دانلود سوالات و ارسال برگه پاسخ «${stName}»، رمز ۴ رقمی ولی را وارد کنید.`;
+
+      const setupWarn = document.getElementById('parent-exams-setup-warn');
+      if (!examsTablesReady) setupWarn.classList.remove('hidden');
+      else setupWarn.classList.add('hidden');
+
+      const gradesLock = document.getElementById('parent-grades-lock-box');
+      const gradesContent = document.getElementById('parent-grades-unlocked-content');
+      const examsLock = document.getElementById('parent-exams-lock-box');
+      const examsContent = document.getElementById('parent-exams-unlocked-content');
 
       if (unlockedParentStudentId === st.id) {
-        lockBox.classList.add('hidden');
-        unlockedBox.classList.remove('hidden');
+        gradesLock.classList.add('hidden');
+        gradesContent.classList.remove('hidden');
         document.getElementById('unlocked-student-badge').textContent = `🔓 کارنامه اختصاصی: ${stName}`;
         renderParentProgressAndChart();
         renderParentGrades();
+
+        if (examsTablesReady) {
+          examsLock.classList.add('hidden');
+          examsContent.classList.remove('hidden');
+          document.getElementById('unlocked-exams-badge').textContent = `📄 آزمون‌های اختصاصی: ${stName}`;
+          renderParentExams();
+        } else {
+          examsLock.classList.add('hidden');
+          examsContent.classList.add('hidden');
+        }
       } else {
-        lockBox.classList.remove('hidden');
-        unlockedBox.classList.add('hidden');
+        gradesLock.classList.remove('hidden');
+        gradesContent.classList.add('hidden');
         document.getElementById('unlock-grades-pin').value = '';
+
+        if (examsTablesReady) {
+          examsLock.classList.remove('hidden');
+        } else {
+          examsLock.classList.add('hidden');
+        }
+        examsContent.classList.add('hidden');
+        document.getElementById('unlock-exams-pin').value = '';
       }
     }
 
-    async function unlockStudentGrades() {
+    async function unlockStudentPrivateArea(inputId) {
       const st = getSelectedParentStudent();
       if (!st) return;
 
-      const enteredPin = normalizeDigits(document.getElementById('unlock-grades-pin').value);
+      const inputEl = document.getElementById(inputId);
+      const enteredPin = normalizeDigits(inputEl ? inputEl.value : '');
       if (enteredPin !== normalizeDigits(st.parent_pin)) {
-        showToast('رمز ۴ رقمی ولی اشتباه است! دسترسی به کارنامه مجاز نیست.', 'error');
-        document.getElementById('unlock-grades-pin').focus();
+        showToast('رمز ۴ رقمی ولی اشتباه است!', 'error');
+        if (inputEl) inputEl.focus();
         return;
       }
 
-      setLoading(true);
+      setLoading(true, 'در حال دریافت اطلاعات اختصاصی...');
       try {
-        const { data, error } = await sb
-          .from('grades')
-          .select('*')
-          .eq('student_id', st.id)
-          .order('created_at', { ascending: false });
+        const queries = [
+          sb.from('grades').select('*').eq('student_id', st.id).order('created_at', { ascending: false })
+        ];
+        if (examsTablesReady) {
+          queries.push(sb.from('exams').select('*').order('created_at', { ascending: false }));
+          queries.push(sb.from('exam_submissions').select('*').eq('student_id', st.id));
+        }
 
-        if (error) throw error;
+        const results = await Promise.all(queries);
+        if (results[0].error) throw results[0].error;
+        parentPrivateGrades = results[0].data || [];
 
-        parentPrivateGrades = data || [];
+        if (examsTablesReady) {
+          if (!results[1].error) exams = results[1].data || [];
+          if (!results[2].error) parentPrivateSubmissions = results[2].data || [];
+        }
+
         unlockedParentStudentId = st.id;
-        updateParentGradesLockUI();
-        showToast('کارنامه اختصاصی دانش‌آموز باز شد');
+        updateParentPrivateAreasUI();
+        showToast('بخش اختصاصی دانش‌آموز باز شد');
       } catch (err) {
-        showToast('خطا در دریافت کارنامه: ' + err.message, 'error');
+        showToast('خطا در دریافت اطلاعات: ' + err.message, 'error');
       } finally {
         setLoading(false);
       }
     }
 
-    function lockStudentGrades() {
+    function lockStudentPrivateArea() {
       unlockedParentStudentId = null;
       parentPrivateGrades = [];
-      updateParentGradesLockUI();
-      showToast('کارنامه قفل شد', 'info');
+      parentPrivateSubmissions = [];
+      updateParentPrivateAreasUI();
+      showToast('بخش اختصاصی قفل شد', 'info');
     }
 
+    // ==================== PARENT EXAMS UI & SUBMISSION ====================
+    function previewStudentExamFiles(examId) {
+      const input = document.getElementById(`student-exam-files-${examId}`);
+      const previewEl = document.getElementById(`student-exam-files-preview-${examId}`);
+      if (!input || !previewEl) return;
+
+      const files = Array.from(input.files || []);
+      if (files.length === 0) {
+        previewEl.innerHTML = '';
+        return;
+      }
+      if (files.length > 6) {
+        showToast('حداکثر ۶ فایل می‌توانید انتخاب کنید', 'error');
+        input.value = '';
+        previewEl.innerHTML = '';
+        return;
+      }
+      previewEl.innerHTML = files.map((f, i) =>
+        `<div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+          <span class="truncate">${toPersianDigits(i + 1)}. ${escapeHtml(f.name)}</span>
+          <span class="text-slate-400 shrink-0 mr-2">${formatFileSizeKB(f.size)}</span>
+        </div>`
+      ).join('');
+    }
+
+    function renderParentExams() {
+      const st = getSelectedParentStudent();
+      const container = document.getElementById('parent-exams-list');
+      if (!st || !container) return;
+
+      if (exams.length === 0) {
+        container.innerHTML = `
+          <div class="card-dark rounded-3xl p-8 text-center space-y-2">
+            <div class="text-3xl">📄</div>
+            <div class="text-xs font-bold text-slate-400">هنوز آزمونی توسط آقای آهنگر منتشر نشده است.</div>
+          </div>
+        `;
+        return;
+      }
+
+      const nowMs = Date.now();
+      container.innerHTML = exams.map(exam => {
+        const subInfo = SUBJECTS.find(s => s.key === exam.subject) || { label: exam.subject, icon: '📘', badge: 'bg-slate-700 text-slate-200 border-slate-600' };
+        const submission = parentPrivateSubmissions.find(s => s.exam_id === exam.id);
+        const deadlineMs = exam.deadline_at ? new Date(exam.deadline_at).getTime() : null;
+        const isPastDeadline = deadlineMs ? (nowMs > deadlineMs) : false;
+
+        let statusBadge = '';
+        if (!submission) {
+          statusBadge = isPastDeadline
+            ? '<span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-rose-500/15 text-rose-300 border border-rose-500/35">⏰ مهلت گذشته (ارسال با تأخیر)</span>'
+            : '<span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/35">⏳ تحویل داده نشده</span>';
+        } else if (submission.is_late) {
+          statusBadge = '<span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/40">⏰ ارسال شده با تأخیر</span>';
+        } else {
+          statusBadge = '<span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">✅ ارسال به‌موقع</span>';
+        }
+
+        let teacherEvalHtml = '';
+        if (submission && (submission.graded_at || submission.teacher_feedback)) {
+          let scoreText = '';
+          if (submission.grade_type === 'numeric' && submission.score_numeric !== null && submission.score_numeric !== undefined) {
+            scoreText = `${toPersianDigits(submission.score_numeric)} از ۲۰`;
+          } else if (submission.score_qualitative) {
+            scoreText = escapeHtml(submission.score_qualitative);
+          }
+          teacherEvalHtml = `
+            <div class="bg-emerald-950/60 border border-emerald-700/50 rounded-2xl p-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-emerald-300">🏅 نتیجه تصحیح آقای آهنگر</span>
+                ${scoreText ? `<span class="px-2.5 py-0.5 rounded-xl bg-emerald-500/20 text-emerald-200 border border-emerald-500/35 text-xs font-black">${scoreText}</span>` : ''}
+              </div>
+              ${submission.teacher_feedback ? `<p class="text-[11px] text-slate-200 leading-relaxed">💬 «${escapeHtml(submission.teacher_feedback)}»</p>` : ''}
+            </div>
+          `;
+        }
+
+        const qFilesHtml = exam.files_cleaned
+          ? '<div class="text-[11px] text-slate-500">🧹 فایل‌های این آزمون قدیمی پاکسازی شده‌اند.</div>'
+          : renderFileChipsHtml(exam.question_files, 'فایل سوال ثبت نشده است');
+
+        const existingAnsHtml = submission
+          ? `
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-extrabold text-teal-300">📤 برگه پاسخ ارسال‌شده شما:</span>
+                <span class="text-slate-400">${formatIsoDateTimeJalali(submission.submitted_at)}</span>
+              </div>
+              ${exam.files_cleaned
+                ? '<div class="text-[11px] text-slate-500">فایل برگه بایگانی/پاکسازی شده است (سابقه تحویل و نمره محفوظ است).</div>'
+                : renderFileChipsHtml(submission.answer_files, 'فایلی ثبت نشده است')}
+              ${submission.student_note ? `<div class="text-[11px] text-slate-300">یادداشت شما: «${escapeHtml(submission.student_note)}»</div>` : ''}
+            </div>
+          `
+          : '';
+
+        const uploadBoxHtml = exam.files_cleaned ? '' : `
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-200">
+              ${submission ? '🔄 جایگزینی یا ارسال مجدد برگه پاسخ:' : '📤 ارسال عکس یا PDF برگه پاسخ:'}
+            </div>
+            ${isPastDeadline ? `<div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-2.5 py-1.5">⏰ مهلت تعیین‌شده گذشته است؛ پاسخ شما با برچسب <strong>«ارسال با تأخیر»</strong> ثبت می‌شود.</div>` : ''}
+            <label class="flex items-center justify-center gap-2 w-full py-3 px-3 rounded-xl border border-dashed border-teal-600/60 bg-teal-950/25 hover:bg-teal-950/40 cursor-pointer text-xs font-extrabold text-teal-300 transition-all">
+              <span>📸</span>
+              <span>انتخاب عکس برگه‌ها یا فایل PDF (تا ۶ فایل)</span>
+              <input id="student-exam-files-${exam.id}" type="file" multiple accept="image/*,application/pdf" onchange="previewStudentExamFiles(${exam.id})" class="hidden" />
+            </label>
+            <div id="student-exam-files-preview-${exam.id}" class="space-y-1 text-[11px] text-teal-200"></div>
+            <input id="student-exam-note-${exam.id}" type="text" maxlength="150" value="${escapeHtml(submission?.student_note || '')}" placeholder="یادداشت کوتاه برای آقای آهنگر (اختیاری)..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <button type="button" onclick="submitStudentExamAnswer(${exam.id})" class="w-full py-2.5 rounded-xl ${isPastDeadline ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-teal-600 hover:bg-teal-500 text-white'} font-extrabold text-xs shadow-md active:scale-98 transition-all">
+              ${submission ? '🔄 بروزرسانی و ارسال مجدد پاسخ' : (isPastDeadline ? '⏰ ارسال برگه پاسخ (با تأخیر)' : '📤 ارسال برگه پاسخ برای آقای آهنگر')}
+            </button>
+          </div>
+        `;
+
+        return `
+          <div class="card-dark rounded-3xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl ${subInfo.badge} border flex items-center justify-center text-base shrink-0">${subInfo.icon}</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-white truncate">${escapeHtml(exam.title)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${subInfo.label}</div>
+                </div>
+              </div>
+              <div class="shrink-0">${statusBadge}</div>
+            </div>
+
+            ${exam.description ? `<p class="text-xs text-slate-300 bg-slate-950/60 border border-slate-800/80 rounded-2xl p-3 leading-relaxed">${escapeHtml(exam.description)}</p>` : ''}
+
+            <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <span>🗓️</span>
+              <span>مهلت ارسال: <strong class="${isPastDeadline ? 'text-rose-300' : 'text-slate-200'}">${exam.deadline_at ? formatIsoDateTimeJalali(exam.deadline_at) : 'بدون محدودیت زمانی'}</strong></span>
+            </div>
+
+            <div class="space-y-1.5 pt-1 border-t border-slate-800">
+              <div class="text-[11px] font-bold text-slate-300">📥 فایل سوالات آقای آهنگر:</div>
+              ${qFilesHtml}
+            </div>
+
+            ${teacherEvalHtml}
+            ${existingAnsHtml}
+            ${uploadBoxHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function submitStudentExamAnswer(examId) {
+      const st = getSelectedParentStudent();
+      if (!st || unlockedParentStudentId !== st.id) return;
+
+      const exam = exams.find(e => e.id === examId);
+      if (!exam) return;
+
+      const fileInput = document.getElementById(`student-exam-files-${examId}`);
+      const noteInput = document.getElementById(`student-exam-note-${examId}`);
+      const existingSub = parentPrivateSubmissions.find(s => s.exam_id === examId);
+
+      const newFilesSelected = fileInput && fileInput.files && fileInput.files.length > 0;
+      if (!newFilesSelected && !existingSub) {
+        showToast('لطفاً حداقل یک عکس یا فایل PDF از برگه پاسخ انتخاب کنید', 'error');
+        return;
+      }
+
+      setLoading(true, 'در حال فشرده‌سازی و ارسال برگه پاسخ...');
+      try {
+        let finalFiles = existingSub ? (existingSub.answer_files || []) : [];
+
+        if (newFilesSelected) {
+          const uploaded = await uploadFilesToExamsBucket(fileInput.files, `answers/exam_${examId}/st_${st.id}`);
+          if (existingSub && existingSub.answer_files && existingSub.answer_files.length > 0) {
+            const oldPaths = existingSub.answer_files.map(f => f.path).filter(Boolean);
+            if (oldPaths.length > 0) {
+              sb.storage.from('exams').remove(oldPaths).catch(() => {});
+            }
+          }
+          finalFiles = uploaded;
+        }
+
+        const isLate = exam.deadline_at ? (Date.now() > new Date(exam.deadline_at).getTime()) : false;
+        const payload = {
+          exam_id: examId,
+          student_id: st.id,
+          answer_files: finalFiles,
+          student_note: noteInput ? noteInput.value.trim() : '',
+          submitted_at: new Date().toISOString(),
+          is_late: isLate
+        };
+
+        const { data, error } = await sb
+          .from('exam_submissions')
+          .upsert(payload, { onConflict: 'exam_id,student_id' })
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        const idx = parentPrivateSubmissions.findIndex(s => s.exam_id === examId);
+        if (idx >= 0) parentPrivateSubmissions[idx] = data;
+        else parentPrivateSubmissions.push(data);
+
+        renderParentExams();
+        showToast(
+          isLate
+            ? 'برگه پاسخ با برچسب تأخیر برای آقای آهنگر ارسال شد'
+            : 'برگه پاسخ با موفقیت برای آقای آهنگر ارسال شد!'
+        );
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در ارسال برگه: ' + (err.message || 'لطفاً دوباره تلاش کنید'), 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ==================== PARENT GRADES & CHART ====================
     function renderParentProgressAndChart() {
       const st = getSelectedParentStudent();
       if (!st || unlockedParentStudentId !== st.id) return;
@@ -1495,7 +2212,6 @@
               ${badgeHtml}
             </div>
 
-            <!-- Parent Feedback / Reason Box -->
             <div class="pt-2 border-t border-slate-800/80 space-y-1.5">
               <label class="block text-[11px] font-bold text-slate-400">
                 💬 نظر یا دلیل خانواده درباره این نمره (قابل مشاهده برای آقای آهنگر):
@@ -1531,7 +2247,7 @@
       if (!inputEl) return;
       const commentVal = inputEl.value.trim();
 
-      setLoading(true);
+      setLoading(true, 'در حال ثبت نظر...');
       try {
         const { error } = await sb
           .from('grades')
@@ -1552,7 +2268,514 @@
       }
     }
 
-    // ==================== TEACHER LOGIC ====================
+    // ==================== TEACHER EXAMS MANAGEMENT ====================
+    function previewTeacherQuestionFiles() {
+      const input = document.getElementById('exam-question-files');
+      const preview = document.getElementById('exam-question-files-preview');
+      const files = Array.from(input.files || []);
+      if (files.length > 6) {
+        showToast('حداکثر ۶ فایل می‌توانید انتخاب کنید', 'error');
+        input.value = '';
+        preview.innerHTML = '';
+        return;
+      }
+      preview.innerHTML = files.map((f, i) =>
+        `<div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5">
+          <span class="truncate">${toPersianDigits(i + 1)}. ${escapeHtml(f.name)}</span>
+          <span class="text-slate-400 shrink-0 mr-2">${formatFileSizeKB(f.size)}</span>
+        </div>`
+      ).join('');
+    }
+
+    async function createNewExam() {
+      if (!examsTablesReady) {
+        showToast('ابتدا کد SQL بخش آزمون را در Supabase اجرا کنید', 'error');
+        return;
+      }
+
+      const subject = document.getElementById('exam-subject').value;
+      const title = document.getElementById('exam-title').value.trim();
+      const description = document.getElementById('exam-desc').value.trim();
+      const dayVal = document.getElementById('exam-deadline-day').value;
+      const timeVal = document.getElementById('exam-deadline-time').value;
+      const fileInput = document.getElementById('exam-question-files');
+
+      if (!title) {
+        showToast('لطفاً عنوان آزمون را وارد کنید', 'error');
+        document.getElementById('exam-title').focus();
+        return;
+      }
+      if (!fileInput.files || fileInput.files.length === 0) {
+        showToast('لطفاً حداقل یک فایل (عکس یا PDF) برای سوالات انتخاب کنید', 'error');
+        return;
+      }
+
+      let deadlineIso = null;
+      if (dayVal !== 'none') {
+        const dt = new Date(`${dayVal}T${timeVal}:00`);
+        if (!isNaN(dt.getTime())) deadlineIso = dt.toISOString();
+      }
+
+      setLoading(true, 'در حال آپلود فایل سوالات و انتشار آزمون...');
+      try {
+        const questionFiles = await uploadFilesToExamsBucket(fileInput.files, 'questions');
+        const { error } = await sb.from('exams').insert({
+          title,
+          subject,
+          description: description || null,
+          question_files: questionFiles,
+          deadline_at: deadlineIso
+        });
+
+        if (error) throw error;
+
+        document.getElementById('exam-title').value = '';
+        document.getElementById('exam-desc').value = '';
+        fileInput.value = '';
+        document.getElementById('exam-question-files-preview').innerHTML = '';
+
+        await refreshAllData(false);
+        showToast('آزمون با موفقیت منتشر شد!');
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در انتشار آزمون: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderTeacherExams() {
+      const warnEl = document.getElementById('teacher-exams-setup-warn');
+      if (!examsTablesReady) warnEl.classList.remove('hidden');
+      else warnEl.classList.add('hidden');
+
+      document.getElementById('teacher-exams-count-badge').textContent = `${toPersianDigits(exams.length)} آزمون`;
+      const container = document.getElementById('teacher-exams-list');
+
+      if (exams.length === 0) {
+        container.innerHTML = `<div class="card-dark rounded-3xl p-8 text-center text-xs text-slate-400">هنوز آزمونی منتشر نکرده‌اید.</div>`;
+        return;
+      }
+
+      container.innerHTML = exams.map(exam => {
+        const subInfo = SUBJECTS.find(s => s.key === exam.subject) || { label: exam.subject, icon: '📘', badge: 'bg-slate-700 text-slate-200 border-slate-600' };
+        const subs = teacherExamSubmissions.filter(s => s.exam_id === exam.id);
+        const onTimeCount = subs.filter(s => !s.is_late).length;
+        const lateCount = subs.filter(s => s.is_late).length;
+        const gradedCount = subs.filter(s => s.graded_at).length;
+        const missingCount = Math.max(0, students.length - subs.length);
+
+        return `
+          <div class="card-dark rounded-3xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl ${subInfo.badge} border flex items-center justify-center text-base shrink-0">${subInfo.icon}</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-white truncate">${escapeHtml(exam.title)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${subInfo.label} • مهلت: ${exam.deadline_at ? formatIsoDateTimeJalali(exam.deadline_at) : 'نامحدود'}</div>
+                </div>
+              </div>
+              ${exam.files_cleaned ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 shrink-0">🧹 پاکسازی‌شده</span>' : ''}
+            </div>
+
+            <!-- Stats Pills -->
+            <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">✅ به‌موقع: ${toPersianDigits(onTimeCount)}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">⏰ با تأخیر: ${toPersianDigits(lateCount)}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">❌ نداده: ${toPersianDigits(missingCount)}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-bold">🏅 تصحیح‌شده: ${toPersianDigits(gradedCount)}</span>
+            </div>
+
+            ${!exam.files_cleaned ? `
+              <div class="pt-1">
+                ${renderFileChipsHtml(exam.question_files, '')}
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-800">
+              <button type="button" onclick="openExamSubmissionsModal(${exam.id})" class="col-span-3 sm:col-span-1 py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold active:scale-95 transition-all">
+                👁️ برگه‌ها (${toPersianDigits(subs.length)}/${toPersianDigits(students.length)})
+              </button>
+              <button type="button" onclick="cleanupExamFiles(${exam.id})" ${exam.files_cleaned ? 'disabled' : ''} class="col-span-2 sm:col-span-1 py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-amber-300 border border-slate-700 text-[11px] font-bold active:scale-95 transition-all">
+                🧹 پاکسازی فایل‌ها
+              </button>
+              <button type="button" onclick="deleteExam(${exam.id})" class="col-span-1 py-2.5 px-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 text-rose-300 border border-rose-800/60 text-[11px] font-bold active:scale-95 transition-all">
+                🗑️ حذف
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openExamSubmissionsModal(examId) {
+      activeExamIdForModal = examId;
+      examSubFilter = 'all';
+      setExamSubFilter('all');
+      const modal = document.getElementById('modal-exam-submissions');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeExamSubmissionsModal() {
+      const modal = document.getElementById('modal-exam-submissions');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeExamIdForModal = null;
+    }
+
+    function setExamSubFilter(filter) {
+      examSubFilter = filter;
+      ['all', 'submitted', 'late', 'ungraded', 'missing'].forEach(f => {
+        const btn = document.getElementById(`efilter-${f}`);
+        if (!btn) return;
+        if (f === filter) {
+          btn.className = 'px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-teal-600 text-white shrink-0';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0';
+        }
+      });
+      renderExamSubmissionsModalList();
+    }
+
+    function renderExamSubmissionsModalList() {
+      const exam = exams.find(e => e.id === activeExamIdForModal);
+      if (!exam) return;
+
+      const subInfo = SUBJECTS.find(s => s.key === exam.subject) || { label: exam.subject };
+      document.getElementById('exam-modal-title').textContent = exam.title;
+      document.getElementById('exam-modal-meta').textContent = `${subInfo.label} • مهلت: ${exam.deadline_at ? formatIsoDateTimeJalali(exam.deadline_at) : 'نامحدود'}`;
+
+      const examSubs = teacherExamSubmissions.filter(s => s.exam_id === exam.id);
+      let onTimeCount = 0;
+      let lateCount = 0;
+      let missingCount = 0;
+
+      const rows = students.map(st => {
+        const sub = examSubs.find(s => s.student_id === st.id);
+        let status = 'missing';
+        if (sub) {
+          if (sub.is_late) { status = 'late'; lateCount++; }
+          else { status = 'ontime'; onTimeCount++; }
+        } else {
+          missingCount++;
+        }
+        return { student: st, sub, status };
+      });
+
+      document.getElementById('excount-ontime').textContent = toPersianDigits(onTimeCount);
+      document.getElementById('excount-late').textContent = toPersianDigits(lateCount);
+      document.getElementById('excount-missing').textContent = toPersianDigits(missingCount);
+
+      const filtered = rows.filter(r => {
+        if (examSubFilter === 'all') return true;
+        if (examSubFilter === 'submitted') return Boolean(r.sub);
+        if (examSubFilter === 'late') return r.status === 'late';
+        if (examSubFilter === 'missing') return r.status === 'missing';
+        if (examSubFilter === 'ungraded') return Boolean(r.sub) && !r.sub.graded_at;
+        return true;
+      });
+
+      const listEl = document.getElementById('exam-submissions-student-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">دانش‌آموزی در این وضعیت وجود ندارد.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const stName = r.student.name.startsWith('Student ')
+          ? `دانش‌آموز شماره ${toPersianDigits(r.student.id)}`
+          : `${toPersianDigits(r.student.id)}. ${r.student.name}`;
+
+        if (!r.sub) {
+          return `
+            <div class="bg-slate-950/70 border border-rose-900/40 rounded-2xl p-3 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-300">${stName}</span>
+              <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-rose-500/15 text-rose-300 border border-rose-500/30">❌ تحویل نداده</span>
+            </div>
+          `;
+        }
+
+        const latePill = r.sub.is_late
+          ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/35">⏰ با تأخیر</span>'
+          : '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ به‌موقع</span>';
+
+        let gradePill = '<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-400">تصحیح‌نشده</span>';
+        if (r.sub.graded_at) {
+          const val = r.sub.grade_type === 'numeric' && r.sub.score_numeric !== null && r.sub.score_numeric !== undefined
+            ? `${toPersianDigits(r.sub.score_numeric)} از ۲۰`
+            : escapeHtml(r.sub.score_qualitative || 'تصحیح‌شده');
+          gradePill = `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-teal-500/15 text-teal-300 border border-teal-500/30">🏅 ${val}</span>`;
+        }
+
+        return `
+          <div onclick="openGradeSubmissionModal(${r.sub.id})" class="bg-slate-950 border ${r.sub.is_late ? 'border-amber-600/40' : 'border-emerald-700/40'} rounded-2xl p-3 space-y-2 cursor-pointer hover:bg-slate-900/90 active:scale-99 transition-all">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-white">${stName}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${latePill}
+                ${gradePill}
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-400">
+              <span>🕒 ${formatIsoDateTimeJalali(r.sub.submitted_at)}</span>
+              <span class="text-teal-300 font-bold">مشاهده برگه و نمره‌دهی ←</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openGradeSubmissionModal(subId) {
+      const sub = teacherExamSubmissions.find(s => s.id === subId);
+      if (!sub) return;
+      const exam = exams.find(e => e.id === sub.exam_id);
+      const st = students.find(s => s.id === sub.student_id);
+      if (!exam || !st) return;
+
+      activeSubmissionForGrading = sub;
+
+      const stName = st.name.startsWith('Student ')
+        ? `دانش‌آموز شماره ${toPersianDigits(st.id)}`
+        : `${toPersianDigits(st.id)}. ${st.name}`;
+
+      document.getElementById('gsub-student-name').textContent = stName;
+      document.getElementById('gsub-exam-title').textContent = exam.title;
+
+      document.getElementById('gsub-status-badges').innerHTML = `
+        ${sub.is_late
+          ? '<span class="px-2.5 py-1 rounded-xl font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/40">⏰ ارسال با تأخیر</span>'
+          : '<span class="px-2.5 py-1 rounded-xl font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">✅ ارسال به‌موقع</span>'}
+        <span class="px-2.5 py-1 rounded-xl bg-slate-950 text-slate-300 border border-slate-800 font-bold">🕒 ${formatIsoDateTimeJalali(sub.submitted_at)}</span>
+      `;
+
+      const noteEl = document.getElementById('gsub-student-note');
+      if (sub.student_note && sub.student_note.trim()) {
+        noteEl.textContent = `💬 یادداشت دانش‌آموز: «${sub.student_note}»`;
+        noteEl.classList.remove('hidden');
+      } else {
+        noteEl.classList.add('hidden');
+      }
+
+      const galleryEl = document.getElementById('gsub-files-gallery');
+      const files = sub.answer_files || [];
+      if (files.length === 0) {
+        galleryEl.innerHTML = `<div class="col-span-2 bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center text-xs text-slate-500">${exam.files_cleaned ? 'فایل‌های این آزمون پاکسازی شده‌اند.' : 'فایلی ثبت نشده است.'}</div>`;
+      } else {
+        galleryEl.innerHTML = files.map((f, idx) => {
+          const isImg = (f.type || '').startsWith('image/');
+          if (isImg) {
+            return `
+              <button type="button" data-lb-url="${escapeHtml(f.url)}" data-lb-name="${escapeHtml(stName + ' - برگه ' + toPersianDigits(idx + 1))}" onclick="openImageLightbox(this.dataset.lbUrl, this.dataset.lbName)" class="group relative rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 aspect-[3/4] flex items-center justify-center">
+                <img src="${escapeHtml(f.url)}" alt="برگه ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                <span class="absolute bottom-1.5 right-1.5 bg-slate-950/85 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg border border-white/10">🔍 برگه ${toPersianDigits(idx + 1)}</span>
+              </button>
+            `;
+          }
+          return `
+            <a href="${escapeHtml(f.url)}" target="_blank" rel="noopener noreferrer" class="col-span-2 flex items-center justify-between bg-slate-950 hover:bg-slate-800 border border-amber-500/35 rounded-2xl p-3 text-xs font-bold text-amber-200">
+              <span>📄 فایل PDF شماره ${toPersianDigits(idx + 1)}</span>
+              <span class="text-teal-300">باز کردن / دانلود ⬇️</span>
+            </a>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('gsub-grade-type').value = sub.grade_type || 'numeric';
+      document.getElementById('gsub-feedback').value = sub.teacher_feedback || '';
+      document.getElementById('gsub-sync-grades').checked = true;
+      renderGradeSubInput();
+
+      const modal = document.getElementById('modal-grade-submission');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderGradeSubInput() {
+      const type = document.getElementById('gsub-grade-type').value;
+      const wrap = document.getElementById('gsub-score-wrap');
+      const sub = activeSubmissionForGrading;
+
+      if (type === 'numeric') {
+        const val = (sub && sub.grade_type === 'numeric' && sub.score_numeric !== null && sub.score_numeric !== undefined) ? sub.score_numeric : '';
+        wrap.innerHTML = `
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">نمره (از ۲۰)</label>
+          <input id="gsub-score-value" type="number" step="0.25" min="0" max="20" value="${val}" placeholder="19.5" class="w-full bg-slate-900 border border-slate-700 text-white placeholder:text-slate-600 rounded-xl px-3 py-2 text-center text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        `;
+      } else {
+        const cur = (sub && sub.grade_type === 'qualitative') ? (sub.score_qualitative || '') : '';
+        wrap.innerHTML = `
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">سطح کیفی</label>
+          <select id="gsub-score-value" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-100">
+            <option value="">-- انتخاب --</option>
+            ${QUALITATIVE_OPTIONS.map(q => `<option value="${q.value}" ${cur === q.value ? 'selected' : ''}>${q.value}</option>`).join('')}
+          </select>
+        `;
+      }
+    }
+
+    function closeGradeSubmissionModal() {
+      const modal = document.getElementById('modal-grade-submission');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeSubmissionForGrading = null;
+    }
+
+    async function saveSubmissionGrade() {
+      const sub = activeSubmissionForGrading;
+      if (!sub) return;
+      const exam = exams.find(e => e.id === sub.exam_id);
+      if (!exam) return;
+
+      const gradeType = document.getElementById('gsub-grade-type').value;
+      const rawVal = document.getElementById('gsub-score-value').value;
+      const feedback = document.getElementById('gsub-feedback').value.trim();
+      const syncToGrades = document.getElementById('gsub-sync-grades').checked;
+
+      let scoreNumeric = null;
+      let scoreQualitative = null;
+
+      if (gradeType === 'numeric') {
+        const norm = normalizeDigits(rawVal);
+        if (norm !== '') {
+          const num = Number(norm);
+          if (isNaN(num) || num < 0 || num > 20) {
+            showToast('نمره باید عددی بین ۰ تا ۲۰ باشد', 'error');
+            return;
+          }
+          scoreNumeric = num;
+        }
+      } else {
+        scoreQualitative = rawVal.trim() || null;
+      }
+
+      if (scoreNumeric === null && !scoreQualitative && !feedback) {
+        showToast('لطفاً نمره یا توضیح معلم را وارد کنید', 'error');
+        return;
+      }
+
+      setLoading(true, 'در حال ذخیره نمره و بازخورد...');
+      try {
+        let syncedGradeId = sub.synced_grade_id || null;
+
+        if (syncToGrades && (scoreNumeric !== null || scoreQualitative)) {
+          const gradePayload = {
+            student_id: sub.student_id,
+            subject: exam.subject,
+            title: `آزمون: ${exam.title}`,
+            grade_type: gradeType,
+            score_numeric: scoreNumeric,
+            score_qualitative: scoreQualitative,
+            grade_date: getDateInfoByOffset(0).jalaliShort
+          };
+
+          if (syncedGradeId) {
+            const { data: updGrade, error: updErr } = await sb
+              .from('grades')
+              .update(gradePayload)
+              .eq('id', syncedGradeId)
+              .select();
+
+            if (updErr || !updGrade || updGrade.length === 0) {
+              const { data: insGrade, error: insErr } = await sb.from('grades').insert(gradePayload).select().single();
+              if (insErr) throw insErr;
+              syncedGradeId = insGrade.id;
+            }
+          } else {
+            const { data: insGrade, error: insErr } = await sb.from('grades').insert(gradePayload).select().single();
+            if (insErr) throw insErr;
+            syncedGradeId = insGrade.id;
+          }
+        }
+
+        const { error: subErr } = await sb
+          .from('exam_submissions')
+          .update({
+            grade_type: gradeType,
+            score_numeric: scoreNumeric,
+            score_qualitative: scoreQualitative,
+            teacher_feedback: feedback || null,
+            graded_at: new Date().toISOString(),
+            synced_grade_id: syncedGradeId
+          })
+          .eq('id', sub.id);
+
+        if (subErr) throw subErr;
+
+        await refreshAllData(false);
+        renderExamSubmissionsModalList();
+        closeGradeSubmissionModal();
+        showToast(syncToGrades ? 'نمره ثبت و در کارنامه محرمانه نیز درج شد!' : 'نمره و بازخورد آزمون ثبت شد');
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در ثبت نمره: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function cleanupExamFiles(examId) {
+      const exam = exams.find(e => e.id === examId);
+      if (!exam || exam.files_cleaned) return;
+      if (!confirm('آیا فایل‌های سوال و عکس برگه‌های پاسخ این آزمون از فضای ابری پاک شوند؟\n(نمره‌ها، بازخوردها و سابقه ارسال دانش‌آموزان کاملاً حفظ می‌شود)')) return;
+
+      setLoading(true, 'در حال پاکسازی فایل‌ها برای آزادسازی فضا...');
+      try {
+        const subs = teacherExamSubmissions.filter(s => s.exam_id === examId);
+        const paths = [];
+        (exam.question_files || []).forEach(f => { if (f.path) paths.push(f.path); });
+        subs.forEach(s => {
+          (s.answer_files || []).forEach(f => { if (f.path) paths.push(f.path); });
+        });
+
+        for (let i = 0; i < paths.length; i += 100) {
+          const chunk = paths.slice(i, i + 100);
+          await sb.storage.from('exams').remove(chunk);
+        }
+
+        await sb.from('exams').update({ question_files: [], files_cleaned: true }).eq('id', examId);
+        await sb.from('exam_submissions').update({ answer_files: [] }).eq('exam_id', examId);
+
+        await refreshAllData(false);
+        showToast(`فضای ${toPersianDigits(paths.length)} فایل با موفقیت آزاد شد!`);
+      } catch (err) {
+        showToast('خطا در پاکسازی فایل‌ها: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function deleteExam(examId) {
+      const exam = exams.find(e => e.id === examId);
+      if (!exam) return;
+      if (!confirm(`آیا از حذف کامل آزمون «${exam.title}» و تمام برگه‌های ارسالی آن مطمئن هستید؟`)) return;
+
+      setLoading(true, 'در حال حذف آزمون و فایل‌های مرتبط...');
+      try {
+        const subs = teacherExamSubmissions.filter(s => s.exam_id === examId);
+        const paths = [];
+        (exam.question_files || []).forEach(f => { if (f.path) paths.push(f.path); });
+        subs.forEach(s => {
+          (s.answer_files || []).forEach(f => { if (f.path) paths.push(f.path); });
+        });
+
+        for (let i = 0; i < paths.length; i += 100) {
+          await sb.storage.from('exams').remove(paths.slice(i, i + 100));
+        }
+
+        const { error } = await sb.from('exams').delete().eq('id', examId);
+        if (error) throw error;
+
+        await refreshAllData(false);
+        showToast('آزمون حذف شد');
+      } catch (err) {
+        showToast('خطا در حذف آزمون: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ==================== TEACHER DAILY MONITOR ====================
     function changeTeacherDate(delta) {
       if (teacherDateOffset + delta > 0) return;
       teacherDateOffset += delta;
@@ -1832,7 +3055,7 @@
         return;
       }
 
-      setLoading(true);
+      setLoading(true, 'در حال ثبت نمرات...');
       try {
         const { error } = await sb.from('grades').insert(rowsToInsert);
         if (error) throw error;
@@ -1898,7 +3121,7 @@
 
     async function deleteGrade(gradeId) {
       if (!confirm('آیا از حذف این نمره مطمئن هستید؟')) return;
-      setLoading(true);
+      setLoading(true, 'در حال حذف نمره...');
       try {
         const { error } = await sb.from('grades').delete().eq('id', gradeId);
         if (error) throw error;
@@ -1947,7 +3170,7 @@
         return;
       }
 
-      setLoading(true);
+      setLoading(true, 'در حال ذخیره نام‌ها...');
       try {
         const { error } = await sb.from('students').upsert(updates);
         if (error) throw error;
@@ -1963,7 +3186,7 @@
     }
 
     async function resetSingleParentPin(studentId) {
-      setLoading(true);
+      setLoading(true, 'در حال بازنشانی رمز...');
       try {
         const { error } = await sb
           .from('students')
@@ -1988,7 +3211,7 @@
         return;
       }
 
-      setLoading(true);
+      setLoading(true, 'در حال تغییر رمز معلم...');
       try {
         const { error } = await sb
           .from('app_settings')
