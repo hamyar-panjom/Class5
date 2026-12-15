@@ -165,20 +165,24 @@
         </div>
       </div>
 
-      <!-- Parent Navigation Tabs (4 Tabs) -->
-      <div class="grid grid-cols-4 gap-1 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
-        <button id="ptab-daily" onclick="switchParentTab('daily')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all">
+      <!-- Parent Navigation Tabs (5 Tabs) -->
+      <div class="grid grid-cols-5 gap-1 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
+        <button id="ptab-daily" onclick="switchParentTab('daily')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all relative">
           📝 گزارش
         </button>
-        <button id="ptab-exams" onclick="switchParentTab('exams')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative">
-          📄 آزمون‌ها
+        <button id="ptab-homework" onclick="switchParentTab('homework')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative">
+          📚 تکالیف
+          <span id="ptab-hw-badge" class="hidden absolute top-1 left-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center"></span>
+        </button>
+        <button id="ptab-exams" onclick="switchParentTab('exams')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative">
+          📄 آزمون
           <span id="ptab-exams-dot" class="hidden absolute top-1.5 left-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
         </button>
-        <button id="ptab-grades" onclick="switchParentTab('grades')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+        <button id="ptab-grades" onclick="switchParentTab('grades')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative">
           🔒 کارنامه
         </button>
-        <button id="ptab-settings" onclick="switchParentTab('settings')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
-          🔐 رمز ولی
+        <button id="ptab-settings" onclick="switchParentTab('settings')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative">
+          🔐 رمز
         </button>
       </div>
 
@@ -339,6 +343,50 @@
           <button type="button" onclick="submitParentLog(false)" class="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-[11px] font-semibold transition-all">
             💾 ذخیره موقت (بدون تایید ولی - مخصوص دانش‌آموز)
           </button>
+        </div>
+      </div>
+
+      <!-- PARENT SUB-TAB: DAILY HOMEWORK -->
+      <div id="parent-sub-homework" class="hidden space-y-4 animate-fade">
+        <div id="parent-hw-setup-warn" class="hidden card-dark rounded-3xl p-4 border-amber-500/40 text-xs text-amber-200 leading-relaxed">
+          ⚠️ بخش تکالیف روزانه هنوز توسط معلم در دیتابیس فعال نشده است.
+        </div>
+
+        <!-- PIN Lock Box for Homework -->
+        <div id="parent-hw-lock-box" class="card-dark rounded-3xl p-5 text-center space-y-4 border-teal-500/30">
+          <div class="w-12 h-12 rounded-2xl bg-teal-500/15 border border-teal-500/30 text-teal-300 flex items-center justify-center text-2xl mx-auto">
+            📚
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-sm sm:text-base font-extrabold text-white">تکالیف روزانه و ارسال عکس دفتر</h3>
+            <p id="lock-hw-subtitle" class="text-xs text-slate-400 leading-relaxed">
+              برای مشاهده تکالیف و ارسال اختصاصی عکس دفتر فرزندتان، رمز ۴ رقمی ولی را وارد کنید.
+            </p>
+          </div>
+          <div class="max-w-xs mx-auto flex items-center gap-2">
+            <input id="unlock-hw-pin" type="password" inputmode="numeric" maxlength="4" placeholder="رمز ۴ رقمی" class="w-32 text-center tracking-widest font-extrabold text-base bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 rounded-2xl px-3 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500" onkeydown="if(event.key==='Enter') unlockStudentPrivateArea('unlock-hw-pin')" />
+            <button type="button" onclick="unlockStudentPrivateArea('unlock-hw-pin')" class="flex-1 bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-lg active:scale-95 transition-all">
+              🔓 ورود به تکالیف
+            </button>
+          </div>
+        </div>
+
+        <!-- Unlocked Homework Content -->
+        <div id="parent-hw-unlocked-content" class="hidden space-y-4">
+          <div class="bg-teal-950/60 border border-teal-700/40 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <span id="unlocked-hw-badge" class="font-extrabold text-teal-300">📚 تکالیف اختصاصی دانش‌آموز</span>
+            <button type="button" onclick="lockStudentPrivateArea()" class="text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-1 rounded-xl">
+              🔒 قفل کردن
+            </button>
+          </div>
+
+          <div id="parent-hw-summary-banner" class="rounded-2xl px-4 py-3 text-xs font-extrabold flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 text-slate-200">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div id="parent-homeworks-list" class="space-y-3.5">
+            <!-- Rendered by JS -->
+          </div>
         </div>
       </div>
 
@@ -511,18 +559,21 @@
         </button>
       </div>
 
-      <!-- Teacher Navigation Tabs (4 Tabs) -->
-      <div class="grid grid-cols-4 gap-1 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
-        <button id="ttab-monitor" onclick="switchTeacherTab('monitor')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all">
+      <!-- Teacher Navigation Tabs (5 Tabs) -->
+      <div class="grid grid-cols-5 gap-1 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
+        <button id="ttab-monitor" onclick="switchTeacherTab('monitor')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all">
           👁️ دیدبانی
         </button>
-        <button id="ttab-exams" onclick="switchTeacherTab('exams')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
-          📄 آزمون‌ها
+        <button id="ttab-homework" onclick="switchTeacherTab('homework')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+          📚 تکالیف
         </button>
-        <button id="ttab-grades" onclick="switchTeacherTab('grades')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+        <button id="ttab-exams" onclick="switchTeacherTab('exams')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+          📄 آزمون
+        </button>
+        <button id="ttab-grades" onclick="switchTeacherTab('grades')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
           ✍️ نمرات
         </button>
-        <button id="ttab-manage" onclick="switchTeacherTab('manage')" class="py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+        <button id="ttab-manage" onclick="switchTeacherTab('manage')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
           ⚙️ مدیریت
         </button>
       </div>
@@ -566,6 +617,101 @@
         <!-- Student Monitor Cards -->
         <div id="teacher-monitor-list" class="space-y-2.5">
           <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- TEACHER SUB-TAB: DAILY HOMEWORK MANAGEMENT -->
+      <div id="teacher-sub-homework" class="hidden space-y-4 animate-fade">
+        <div id="teacher-hw-setup-warn" class="hidden bg-amber-950/80 border border-amber-600/50 rounded-3xl p-4 text-xs text-amber-200 leading-relaxed space-y-1">
+          <div class="font-extrabold text-amber-300">⚠️ جدول‌های بخش تکالیف روزانه هنوز در Supabase ساخته نشده‌اند</div>
+          <p>کد SQL جدید را یک‌بار در بخش SQL Editor پنل Supabase اجرا کنید و سپس دکمه «بروزرسانی» را بزنید.</p>
+        </div>
+
+        <!-- Create New Homework Card -->
+        <div class="card-dark rounded-3xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+              <span>📌</span>
+              <span>ثبت تکلیف روزانه جدید</span>
+            </h3>
+            <span class="text-[10px] bg-teal-500/15 text-teal-300 border border-teal-500/30 px-2 py-0.5 rounded-lg font-bold">فشرده‌سازی خودکار عکس</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">درس</label>
+              <select id="hw-subject" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-100">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">موضوع تکلیف</label>
+              <input id="hw-title" type="text" maxlength="120" placeholder="مثلاً: تمرین‌های ص ۳۴ و ۳۵" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">توضیح کوتاه برای دانش‌آموزان (اختیاری)</label>
+            <textarea id="hw-desc" rows="2" maxlength="300" placeholder="مثلاً: با خط خوش در دفتر ریاضی بنویسید و از هر صفحه عکس واضح بگیرید..." class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+          </div>
+
+          <!-- Quick Due Date Shortcuts -->
+          <div class="space-y-2">
+            <label class="block text-[11px] font-bold text-slate-400">میانبر سریع روز تحویل:</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" id="hw-sc-tomorrow" onclick="setHwDueShortcut('tomorrow')" class="py-2 rounded-xl text-xs font-extrabold bg-teal-600 text-white border border-teal-500 active:scale-95 transition-all">
+                ⚡ فردا
+              </button>
+              <button type="button" id="hw-sc-dayAfter" onclick="setHwDueShortcut('dayAfter')" class="py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-700 hover:border-teal-500/60 active:scale-95 transition-all">
+                پس‌فردا
+              </button>
+              <button type="button" id="hw-sc-nextSaturday" onclick="setHwDueShortcut('nextSaturday')" class="py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-700 hover:border-teal-500/60 active:scale-95 transition-all">
+                شنبه آینده
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">تاریخ تحویل</label>
+              <select id="hw-due-day" onchange="onHwDueDayManualChange()" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-100">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+            <div id="hw-due-time-wrap">
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">ساعت پایان مهلت</label>
+              <select id="hw-due-time" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-100">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400">بعد از پایان مهلت، راه آپلود بسته نمی‌شود ولی کنار نام دانش‌آموز برچسب <span class="text-amber-300 font-bold">«با تأخیر»</span> می‌خورد.</p>
+
+          <button type="button" onclick="createNewHomework()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-sm py-3.5 rounded-2xl shadow-lg active:scale-98 transition-all">
+            🚀 ثبت و انتشار تکلیف برای کلاس
+          </button>
+        </div>
+
+        <!-- Storage Maintenance Strip -->
+        <div class="card-dark rounded-3xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-amber-300">🧹 مدیریت فضای ابری تکالیف</div>
+            <p class="text-[10px] text-slate-400 mt-0.5">عکس تکالیف بیش از ۳۰ روز پیش را پاک می‌کند ولی سابقه «انجام داد / نداد» محفوظ می‌ماند.</p>
+          </div>
+          <button type="button" onclick="cleanupOldHomeworkPhotos(30)" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-[11px] font-extrabold shrink-0 active:scale-95 transition-all">
+            پاکسازی قدیمی‌ها
+          </button>
+        </div>
+
+        <!-- Published Homeworks List -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-sm font-extrabold text-white">📚 لیست تکالیف روزانه</h3>
+            <span id="teacher-hw-count-badge" class="text-[11px] text-slate-400 font-bold">۰ تکلیف</span>
+          </div>
+          <div id="teacher-homeworks-list" class="space-y-3">
+            <!-- Rendered by JS -->
+          </div>
         </div>
       </div>
 
@@ -837,7 +983,7 @@
 
       <!-- Answer Files Gallery -->
       <div class="space-y-2">
-        <div class="text-xs font-extrabold text-slate-200">📎 برگه پاسخ ارسالی (برای بزرگ‌نمایی روی عکس بزنید):</div>
+        <div class="text-xs font-extrabold text-slate-200">📎 برگه پاسخ ارسالی (تصحیح مستقیم با قلم روی برگه یا بزرگ‌نمایی):</div>
         <div id="gsub-files-gallery" class="grid grid-cols-2 gap-2"></div>
       </div>
 
@@ -871,6 +1017,208 @@
         <button type="button" onclick="saveSubmissionGrade()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs sm:text-sm py-3 rounded-2xl shadow-lg active:scale-98 transition-all">
           💾 ذخیره نمره و بازخورد
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Homework Submissions List Modal (Teacher View) -->
+  <div id="modal-hw-submissions" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 max-w-lg w-full shadow-2xl space-y-3.5 max-h-[92vh] overflow-y-auto animate-fade">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-3">
+        <div class="min-w-0">
+          <h3 id="hw-modal-title" class="text-sm sm:text-base font-extrabold text-white truncate">عنوان تکلیف</h3>
+          <p id="hw-modal-meta" class="text-[11px] text-slate-400 mt-0.5">---</p>
+        </div>
+        <button onclick="closeHwSubmissionsModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold flex items-center justify-center shrink-0">✕</button>
+      </div>
+
+      <button type="button" onclick="openHwRapidReview(activeHwIdForModal)" class="w-full py-2.5 rounded-2xl bg-gradient-to-l from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white text-xs font-extrabold shadow-md active:scale-98 transition-all">
+        ⚡ شروع بررسی رگباری عکس‌های ارسال‌شده
+      </button>
+
+      <!-- Counters -->
+      <div class="grid grid-cols-4 gap-1.5">
+        <div class="bg-teal-950/60 border border-teal-700/50 rounded-2xl p-2 text-center">
+          <div id="hwcount-submitted" class="text-base font-black text-teal-300">۰</div>
+          <div class="text-[10px] font-bold text-teal-200">ارسالی</div>
+        </div>
+        <div class="bg-emerald-950/60 border border-emerald-700/50 rounded-2xl p-2 text-center">
+          <div id="hwcount-approved" class="text-base font-black text-emerald-400">۰</div>
+          <div class="text-[10px] font-bold text-emerald-200">✅ تایید</div>
+        </div>
+        <div class="bg-amber-950/60 border border-amber-700/50 rounded-2xl p-2 text-center">
+          <div id="hwcount-revision" class="text-base font-black text-amber-400">۰</div>
+          <div class="text-[10px] font-bold text-amber-200">🔁 اصلاح</div>
+        </div>
+        <div class="bg-rose-950/60 border border-rose-700/50 rounded-2xl p-2 text-center">
+          <div id="hwcount-missing" class="text-base font-black text-rose-400">۲۰</div>
+          <div class="text-[10px] font-bold text-rose-200">❌ نفرستاده</div>
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button id="hwfilter-all" onclick="setHwSubFilter('all')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-teal-600 text-white shrink-0">همه (۲۰)</button>
+        <button id="hwfilter-unreviewed" onclick="setHwSubFilter('unreviewed')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0">بررسی‌نشده</button>
+        <button id="hwfilter-revision" onclick="setHwSubFilter('revision')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0">🔁 نیاز به اصلاح</button>
+        <button id="hwfilter-approved" onclick="setHwSubFilter('approved')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0">✅ تاییدشده</button>
+        <button id="hwfilter-late" onclick="setHwSubFilter('late')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0">⏰ با تأخیر</button>
+        <button id="hwfilter-missing" onclick="setHwSubFilter('missing')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0">❌ نفرستاده</button>
+      </div>
+
+      <div id="hw-submissions-student-list" class="space-y-2">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Homework Rapid Review Modal (Teacher Swipe/Next View) -->
+  <div id="modal-hw-rapid-review" class="fixed inset-0 bg-slate-950/92 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 max-w-lg w-full shadow-2xl space-y-3.5 max-h-[94vh] overflow-y-auto animate-fade">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h3 id="hw-rev-student-name" class="text-sm sm:text-base font-extrabold text-white truncate">نام دانش‌آموز</h3>
+            <span id="hw-rev-counter" class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-slate-800 text-teal-300 border border-slate-700 shrink-0">۱ از ۱</span>
+          </div>
+          <p id="hw-rev-hw-title" class="text-[11px] text-slate-400 truncate mt-0.5">عنوان تکلیف</p>
+        </div>
+        <button onclick="closeHwRapidReview()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold flex items-center justify-center shrink-0">✕</button>
+      </div>
+
+      <!-- Prev / Next Navigation -->
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" id="hw-rev-prev-btn" onclick="stepHwRapidReview(-1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 text-xs font-bold">
+          → نفر قبلی
+        </button>
+        <div id="hw-rev-badges" class="flex items-center justify-center flex-wrap gap-1 text-[10px]"></div>
+        <button type="button" id="hw-rev-next-btn" onclick="stepHwRapidReview(1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 text-xs font-bold">
+          نفر بعدی ←
+        </button>
+      </div>
+
+      <!-- Main Image Preview (Tap to Zoom) -->
+      <div id="hw-rev-image-area" class="space-y-2">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div id="hw-rev-student-note" class="hidden bg-slate-950 border border-slate-800 rounded-2xl px-3 py-2 text-[11px] text-teal-200"></div>
+
+      <!-- Teacher Note Input & 2 Fast Action Buttons -->
+      <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+        <input id="hw-rev-teacher-note" type="text" maxlength="200" placeholder="توضیح کوتاه معلم (مثلاً: عالی بود! یا سوال ۴ را دوباره حل کن...)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="saveHwRapidReview('approved')" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-lg active:scale-95 transition-all">
+            ✅ تایید / عالی
+          </button>
+          <button type="button" onclick="saveHwRapidReview('needs_revision')" class="py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg active:scale-95 transition-all">
+            🔁 نیاز به اصلاح
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Exam Pen Annotator Modal (Teacher Exams Only) -->
+  <div id="modal-pen-editor" class="fixed inset-0 bg-slate-950 z-[80] hidden flex-col select-none">
+    <!-- Top Toolbar -->
+    <div class="bg-slate-900/95 border-b border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0 flex items-center gap-2">
+        <button type="button" onclick="closePenEditor()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center shrink-0">✕</button>
+        <div class="min-w-0">
+          <div id="pen-editor-title" class="text-xs font-extrabold text-white truncate">تصحیح با قلم روی برگه</div>
+          <div id="pen-editor-sub" class="text-[10px] text-slate-400 truncate">حالت قلم فعال است</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="penUndo()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold active:scale-95" title="برگشت به مرحله قبل">
+          ↩️ برگشت
+        </button>
+        <button type="button" onclick="penClearAll()" class="px-2.5 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-xs font-bold active:scale-95" title="پاک کردن کل خطوط">
+          🗑️
+        </button>
+        <button type="button" onclick="savePenAnnotation()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-md active:scale-95">
+          💾 ذخیره
+        </button>
+      </div>
+    </div>
+
+    <!-- Canvas Workspace -->
+    <div id="pen-stage-wrap" class="flex-1 relative overflow-hidden bg-slate-950 flex items-center justify-center" style="touch-action: none;">
+      <!-- Floating Zoom Pill -->
+      <div class="absolute top-3 left-3 z-20 flex items-center gap-1 bg-slate-900/90 border border-slate-700/80 rounded-2xl p-1 shadow-xl">
+        <button type="button" onclick="penAdjustZoom(-0.35)" class="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-sm">−</button>
+        <button type="button" id="pen-zoom-label" onclick="penResetZoom()" class="px-2 h-7 rounded-xl text-[11px] font-extrabold text-teal-300 ltr-num">100%</button>
+        <button type="button" onclick="penAdjustZoom(0.35)" class="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-sm">+</button>
+      </div>
+
+      <!-- Load Raw Original Sheet Button (shown if editing already annotated sheet) -->
+      <button type="button" id="btn-pen-load-original" onclick="penLoadOriginalSheet()" class="hidden absolute top-3 right-3 z-20 px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-[10px] font-extrabold shadow-xl">
+        🔄 شروع از برگه خام
+      </button>
+
+      <!-- Transformable Sheet Stack -->
+      <div id="pen-transform-wrap" class="relative origin-center shadow-2xl" style="will-change: transform;">
+        <canvas id="pen-bg-canvas" class="block rounded-lg"></canvas>
+        <canvas id="pen-draw-canvas" class="absolute inset-0 w-full h-full rounded-lg cursor-crosshair"></canvas>
+      </div>
+
+      <!-- Text Stamp Popover -->
+      <div id="pen-text-popover" class="hidden absolute inset-x-3 bottom-3 z-30 max-w-md mx-auto bg-slate-900/95 border border-teal-500/50 rounded-3xl p-3.5 shadow-2xl space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-teal-300">🔤 درج نمره یا توضیح روی برگه</span>
+          <button type="button" onclick="closePenTextPopover()" class="text-xs text-slate-400 hover:text-white font-bold px-1.5">✕</button>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="setPenQuickText('✓')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 text-xs font-extrabold">✓</button>
+          <button type="button" onclick="setPenQuickText('✗')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-rose-300 text-xs font-extrabold">✗</button>
+          <button type="button" onclick="setPenQuickText('آفرین!')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-teal-200 text-[11px] font-bold">آفرین!</button>
+          <button type="button" onclick="setPenQuickText('دقت کن')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-amber-200 text-[11px] font-bold">دقت کن</button>
+          <button type="button" onclick="setPenQuickText('۲۰')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-rose-300 text-xs font-extrabold">۲۰</button>
+          <button type="button" onclick="setPenQuickText('۱۹/۵')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-rose-300 text-xs font-extrabold">۱۹/۵</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="pen-text-input" type="text" maxlength="40" placeholder="متن یا نمره (مثلاً ۱۸/۵)..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-teal-500" onkeydown="if(event.key==='Enter') confirmPenTextStamp()" />
+          <button type="button" onclick="confirmPenTextStamp()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold shrink-0">
+            درج
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="bg-slate-900/95 border-t border-slate-800 px-3 py-2.5 space-y-2 shrink-0">
+      <!-- Row 1: Modes -->
+      <div class="grid grid-cols-4 gap-1.5 max-w-md mx-auto">
+        <button type="button" id="pen-tool-pen" onclick="setPenTool('pen')" class="py-2 rounded-xl text-xs font-extrabold bg-rose-600 text-white border border-rose-400/50 transition-all">
+          ✏️ قلم
+        </button>
+        <button type="button" id="pen-tool-pan" onclick="setPenTool('pan')" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all">
+          🔍 زوم/حرکت
+        </button>
+        <button type="button" id="pen-tool-text" onclick="setPenTool('text')" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all">
+          🔤 متن/نمره
+        </button>
+        <button type="button" id="pen-tool-eraser" onclick="setPenTool('eraser')" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all">
+          🧽 پاک‌کن
+        </button>
+      </div>
+
+      <!-- Row 2: Colors & Stroke Sizes -->
+      <div class="flex items-center justify-between gap-2 max-w-md mx-auto">
+        <div class="flex items-center gap-2">
+          <button type="button" id="pen-color-red" onclick="setPenColor('#ef4444', 'red')" class="w-7 h-7 rounded-full bg-red-500 ring-2 ring-white ring-offset-2 ring-offset-slate-900 transition-all" title="قرمز"></button>
+          <button type="button" id="pen-color-green" onclick="setPenColor('#22c55e', 'green')" class="w-7 h-7 rounded-full bg-green-500 opacity-75 transition-all" title="سبز"></button>
+          <button type="button" id="pen-color-blue" onclick="setPenColor('#3b82f6', 'blue')" class="w-7 h-7 rounded-full bg-blue-500 opacity-75 transition-all" title="آبی"></button>
+          <button type="button" id="pen-color-amber" onclick="setPenColor('#f59e0b', 'amber')" class="w-7 h-7 rounded-full bg-amber-500 opacity-75 transition-all" title="زرد/نارنجی"></button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-xl p-1">
+          <button type="button" id="pen-size-sm" onclick="setPenSize(3, 'sm')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-400">نازک</button>
+          <button type="button" id="pen-size-md" onclick="setPenSize(6, 'md')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-slate-800 text-teal-300">متوسط</button>
+          <button type="button" id="pen-size-lg" onclick="setPenSize(11, 'lg')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-400">ضخیم</button>
+        </div>
       </div>
     </div>
   </div>
@@ -925,12 +1273,22 @@
     let exams = [];
     let examsTablesReady = true;
 
+    let homeworks = [];
+    let homeworkTablesReady = true;
+
     let teacherGrades = [];
     let teacherExamSubmissions = [];
+    let teacherHomeworkSubmissions = [];
 
     let parentPrivateGrades = [];
     let parentPrivateSubmissions = [];
+    let parentPrivateHwSubmissions = [];
     let unlockedParentStudentId = null;
+
+    let activeHwIdForModal = null;
+    let hwSubFilter = 'all';
+    let hwRapidQueue = [];
+    let hwRapidIndex = 0;
 
     let teacherPin = '9999';
     let isTeacherUnlocked = false;
@@ -1086,11 +1444,13 @@
       const parentFilter = document.getElementById('parent-grade-filter');
       const teacherSub = document.getElementById('grade-subject');
       const examSub = document.getElementById('exam-subject');
+      const hwSub = document.getElementById('hw-subject');
 
       const optionsHtml = SUBJECTS.map(s => `<option value="${s.key}">${s.label}</option>`).join('');
       if (parentFilter) parentFilter.innerHTML = `<option value="all">همه درس‌ها</option>` + optionsHtml;
       if (teacherSub) teacherSub.innerHTML = optionsHtml;
       if (examSub) examSub.innerHTML = optionsHtml;
+      if (hwSub) hwSub.innerHTML = optionsHtml;
     }
 
     function populateDeadlineDropdowns() {
@@ -1115,6 +1475,15 @@
         });
       }
       timeSel.innerHTML = timeHtml;
+
+      const hwDaySel = document.getElementById('hw-due-day');
+      const hwTimeSel = document.getElementById('hw-due-time');
+      if (hwDaySel) hwDaySel.innerHTML = dayHtml;
+      if (hwTimeSel) {
+        hwTimeSel.innerHTML = timeHtml;
+        hwTimeSel.value = '21:00';
+      }
+      setHwDueShortcut('tomorrow');
     }
 
     function toggleExamTimeSelect() {
@@ -1154,12 +1523,14 @@
         sb.from('students').select('*').order('id', { ascending: true }),
         sb.from('daily_logs').select('*').order('log_date', { ascending: false }),
         sb.from('app_settings').select('*'),
-        sb.from('exams').select('*').order('created_at', { ascending: false })
+        sb.from('exams').select('*').order('created_at', { ascending: false }),
+        sb.from('homeworks').select('*').order('created_at', { ascending: false })
       ];
 
       if (isTeacherUnlocked) {
         queries.push(sb.from('grades').select('*').order('created_at', { ascending: false }));
         queries.push(sb.from('exam_submissions').select('*').order('submitted_at', { ascending: false }));
+        queries.push(sb.from('homework_submissions').select('*').order('submitted_at', { ascending: false }));
       }
 
       const results = await Promise.all(queries);
@@ -1167,8 +1538,10 @@
       const resLogs = results[1];
       const resSettings = results[2];
       const resExams = results[3];
-      const resGrades = isTeacherUnlocked ? results[4] : null;
-      const resExamSubs = isTeacherUnlocked ? results[5] : null;
+      const resHomeworks = results[4];
+      const resGrades = isTeacherUnlocked ? results[5] : null;
+      const resExamSubs = isTeacherUnlocked ? results[6] : null;
+      const resHwSubs = isTeacherUnlocked ? results[7] : null;
 
       if (resStudents.error) throw resStudents.error;
       if (resLogs.error) throw resLogs.error;
@@ -1185,12 +1558,25 @@
         exams = resExams.data || [];
       }
 
+      if (resHomeworks.error) {
+        homeworkTablesReady = false;
+        homeworks = [];
+      } else {
+        homeworkTablesReady = true;
+        homeworks = resHomeworks.data || [];
+      }
+
       if (isTeacherUnlocked) {
         if (resGrades) teacherGrades = resGrades.data || [];
         if (resExamSubs && !resExamSubs.error) {
           teacherExamSubmissions = resExamSubs.data || [];
         } else {
           teacherExamSubmissions = [];
+        }
+        if (resHwSubs && !resHwSubs.error) {
+          teacherHomeworkSubmissions = resHwSubs.data || [];
+        } else {
+          teacherHomeworkSubmissions = [];
         }
       }
 
@@ -1208,9 +1594,11 @@
         if (exams.length > 0) dotEl.classList.remove('hidden');
         else dotEl.classList.add('hidden');
       }
+      updateParentHomeworkBadge();
 
       if (isTeacherUnlocked) {
         renderTeacherMonitor();
+        renderTeacherHomeworks();
         renderTeacherExams();
         renderTeacherRecentGrades();
       }
@@ -1235,6 +1623,7 @@
         viewTeacher.classList.remove('hidden');
         viewParent.classList.add('hidden');
         renderTeacherMonitor();
+        renderTeacherHomeworks();
         renderTeacherExams();
         renderTeacherRecentGrades();
         renderManageStudentsList();
@@ -1279,37 +1668,40 @@
     }
 
     function switchParentTab(tab) {
-      ['daily', 'exams', 'grades', 'settings'].forEach(t => {
+      ['daily', 'homework', 'exams', 'grades', 'settings'].forEach(t => {
         const btn = document.getElementById(`ptab-${t}`);
         const sec = document.getElementById(`parent-sub-${t}`);
+        if (!btn || !sec) return;
         if (t === tab) {
-          btn.className = 'py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all relative';
+          btn.className = 'py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all relative';
           sec.classList.remove('hidden');
         } else {
-          btn.className = 'py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative';
+          btn.className = 'py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative';
           sec.classList.add('hidden');
         }
       });
 
-      if (tab === 'grades' || tab === 'exams') {
+      if (tab === 'grades' || tab === 'exams' || tab === 'homework') {
         updateParentPrivateAreasUI();
       }
     }
 
     function switchTeacherTab(tab) {
-      ['monitor', 'exams', 'grades', 'manage'].forEach(t => {
+      ['monitor', 'homework', 'exams', 'grades', 'manage'].forEach(t => {
         const btn = document.getElementById(`ttab-${t}`);
         const sec = document.getElementById(`teacher-sub-${t}`);
+        if (!btn || !sec) return;
         if (t === tab) {
-          btn.className = 'py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all';
+          btn.className = 'py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all';
           sec.classList.remove('hidden');
         } else {
-          btn.className = 'py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all';
+          btn.className = 'py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all';
           sec.classList.add('hidden');
         }
       });
 
       if (tab === 'monitor') renderTeacherMonitor();
+      if (tab === 'homework') renderTeacherHomeworks();
       if (tab === 'exams') renderTeacherExams();
       if (tab === 'grades') {
         renderBatchGradeInputs();
@@ -1484,6 +1876,7 @@
       unlockedParentStudentId = null;
       parentPrivateGrades = [];
       parentPrivateSubmissions = [];
+      parentPrivateHwSubmissions = [];
       updateParentPrivateAreasUI();
       loadParentFormForCurrentSelection();
     }
@@ -1798,7 +2191,39 @@
       }
     }
 
-    // ==================== UNIFIED PARENT PRIVATE LOCK (GRADES + EXAMS) ====================
+    // ==================== UNIFIED PARENT PRIVATE LOCK (GRADES + EXAMS + HOMEWORK) ====================
+    function updateParentHomeworkBadge() {
+      const badge = document.getElementById('ptab-hw-badge');
+      if (!badge) return;
+      if (!homeworkTablesReady || homeworks.length === 0) {
+        badge.classList.add('hidden');
+        return;
+      }
+      const st = getSelectedParentStudent();
+      if (st && unlockedParentStudentId === st.id) {
+        let pendingCount = 0;
+        homeworks.forEach(hw => {
+          if (hw.files_cleaned) return;
+          const sub = parentPrivateHwSubmissions.find(s => s.homework_id === hw.id);
+          if (!sub || sub.status === 'needs_revision') pendingCount++;
+        });
+        if (pendingCount > 0) {
+          badge.textContent = toPersianDigits(pendingCount);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      } else {
+        const activeCount = homeworks.filter(h => !h.files_cleaned).length;
+        if (activeCount > 0) {
+          badge.textContent = toPersianDigits(activeCount);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+
     function updateParentPrivateAreasUI() {
       const st = getSelectedParentStudent();
       if (!st) return;
@@ -1811,15 +2236,23 @@
         `برای مشاهده کارنامه و نمرات محرمانه «${stName}»، رمز ۴ رقمی ولی را وارد کنید.`;
       document.getElementById('lock-exams-subtitle').textContent =
         `برای دانلود سوالات و ارسال برگه پاسخ «${stName}»، رمز ۴ رقمی ولی را وارد کنید.`;
+      document.getElementById('lock-hw-subtitle').textContent =
+        `برای مشاهده تکالیف و ارسال اختصاصی عکس دفتر «${stName}»، رمز ۴ رقمی ولی را وارد کنید.`;
 
       const setupWarn = document.getElementById('parent-exams-setup-warn');
       if (!examsTablesReady) setupWarn.classList.remove('hidden');
       else setupWarn.classList.add('hidden');
 
+      const hwWarn = document.getElementById('parent-hw-setup-warn');
+      if (!homeworkTablesReady) hwWarn.classList.remove('hidden');
+      else hwWarn.classList.add('hidden');
+
       const gradesLock = document.getElementById('parent-grades-lock-box');
       const gradesContent = document.getElementById('parent-grades-unlocked-content');
       const examsLock = document.getElementById('parent-exams-lock-box');
       const examsContent = document.getElementById('parent-exams-unlocked-content');
+      const hwLock = document.getElementById('parent-hw-lock-box');
+      const hwContent = document.getElementById('parent-hw-unlocked-content');
 
       if (unlockedParentStudentId === st.id) {
         gradesLock.classList.add('hidden');
@@ -1837,19 +2270,32 @@
           examsLock.classList.add('hidden');
           examsContent.classList.add('hidden');
         }
+
+        if (homeworkTablesReady) {
+          hwLock.classList.add('hidden');
+          hwContent.classList.remove('hidden');
+          document.getElementById('unlocked-hw-badge').textContent = `📚 تکالیف اختصاصی: ${stName}`;
+          renderParentHomeworks();
+        } else {
+          hwLock.classList.add('hidden');
+          hwContent.classList.add('hidden');
+        }
       } else {
         gradesLock.classList.remove('hidden');
         gradesContent.classList.add('hidden');
         document.getElementById('unlock-grades-pin').value = '';
 
-        if (examsTablesReady) {
-          examsLock.classList.remove('hidden');
-        } else {
-          examsLock.classList.add('hidden');
-        }
+        if (examsTablesReady) examsLock.classList.remove('hidden');
+        else examsLock.classList.add('hidden');
         examsContent.classList.add('hidden');
         document.getElementById('unlock-exams-pin').value = '';
+
+        if (homeworkTablesReady) hwLock.classList.remove('hidden');
+        else hwLock.classList.add('hidden');
+        hwContent.classList.add('hidden');
+        document.getElementById('unlock-hw-pin').value = '';
       }
+      updateParentHomeworkBadge();
     }
 
     async function unlockStudentPrivateArea(inputId) {
@@ -1866,21 +2312,33 @@
 
       setLoading(true, 'در حال دریافت اطلاعات اختصاصی...');
       try {
-        const queries = [
-          sb.from('grades').select('*').eq('student_id', st.id).order('created_at', { ascending: false })
-        ];
+        const promises = {
+          grades: sb.from('grades').select('*').eq('student_id', st.id).order('created_at', { ascending: false })
+        };
         if (examsTablesReady) {
-          queries.push(sb.from('exams').select('*').order('created_at', { ascending: false }));
-          queries.push(sb.from('exam_submissions').select('*').eq('student_id', st.id));
+          promises.exams = sb.from('exams').select('*').order('created_at', { ascending: false });
+          promises.examSubs = sb.from('exam_submissions').select('*').eq('student_id', st.id);
+        }
+        if (homeworkTablesReady) {
+          promises.homeworks = sb.from('homeworks').select('*').order('created_at', { ascending: false });
+          promises.hwSubs = sb.from('homework_submissions').select('*').eq('student_id', st.id);
         }
 
-        const results = await Promise.all(queries);
-        if (results[0].error) throw results[0].error;
-        parentPrivateGrades = results[0].data || [];
+        const keys = Object.keys(promises);
+        const vals = await Promise.all(keys.map(k => promises[k]));
+        const resMap = {};
+        keys.forEach((k, i) => { resMap[k] = vals[i]; });
+
+        if (resMap.grades.error) throw resMap.grades.error;
+        parentPrivateGrades = resMap.grades.data || [];
 
         if (examsTablesReady) {
-          if (!results[1].error) exams = results[1].data || [];
-          if (!results[2].error) parentPrivateSubmissions = results[2].data || [];
+          if (resMap.exams && !resMap.exams.error) exams = resMap.exams.data || [];
+          if (resMap.examSubs && !resMap.examSubs.error) parentPrivateSubmissions = resMap.examSubs.data || [];
+        }
+        if (homeworkTablesReady) {
+          if (resMap.homeworks && !resMap.homeworks.error) homeworks = resMap.homeworks.data || [];
+          if (resMap.hwSubs && !resMap.hwSubs.error) parentPrivateHwSubmissions = resMap.hwSubs.data || [];
         }
 
         unlockedParentStudentId = st.id;
@@ -1897,6 +2355,7 @@
       unlockedParentStudentId = null;
       parentPrivateGrades = [];
       parentPrivateSubmissions = [];
+      parentPrivateHwSubmissions = [];
       updateParentPrivateAreasUI();
       showToast('بخش اختصاصی قفل شد', 'info');
     }
@@ -1960,13 +2419,30 @@
         }
 
         let teacherEvalHtml = '';
-        if (submission && (submission.graded_at || submission.teacher_feedback)) {
+        const annMap = (submission && submission.annotated_files && typeof submission.annotated_files === 'object') ? submission.annotated_files : {};
+        const annEntries = Object.entries(annMap).filter(([, v]) => v && v.url);
+
+        if (submission && (submission.graded_at || submission.teacher_feedback || annEntries.length > 0)) {
           let scoreText = '';
           if (submission.grade_type === 'numeric' && submission.score_numeric !== null && submission.score_numeric !== undefined) {
             scoreText = `${toPersianDigits(submission.score_numeric)} از ۲۰`;
           } else if (submission.score_qualitative) {
             scoreText = escapeHtml(submission.score_qualitative);
           }
+          const annButtonsHtml = (!exam.files_cleaned && annEntries.length > 0) ? `
+            <div class="pt-2 border-t border-emerald-800/50 space-y-1.5">
+              <div class="text-[11px] font-extrabold text-rose-300">✏️ برگه تصحیح‌شده با قلم آقای آهنگر:</div>
+              <div class="flex flex-wrap gap-2">
+                ${annEntries.map(([k, f]) => `
+                  <button type="button" data-lb-url="${escapeHtml(f.url)}" data-lb-name="${escapeHtml('برگه تصحیح‌شده ' + toPersianDigits(Number(k) + 1) + ' — ' + exam.title)}" onclick="openImageLightbox(this.dataset.lbUrl, this.dataset.lbName)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-100 text-[11px] font-extrabold active:scale-95 transition-all">
+                    <span>🖍️</span>
+                    <span>مشاهده برگه تصحیح‌شده ${toPersianDigits(Number(k) + 1)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : '';
+
           teacherEvalHtml = `
             <div class="bg-emerald-950/60 border border-emerald-700/50 rounded-2xl p-3 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
@@ -1974,6 +2450,7 @@
                 ${scoreText ? `<span class="px-2.5 py-0.5 rounded-xl bg-emerald-500/20 text-emerald-200 border border-emerald-500/35 text-xs font-black">${scoreText}</span>` : ''}
               </div>
               ${submission.teacher_feedback ? `<p class="text-[11px] text-slate-200 leading-relaxed">💬 «${escapeHtml(submission.teacher_feedback)}»</p>` : ''}
+              ${annButtonsHtml}
             </div>
           `;
         }
@@ -2069,16 +2546,22 @@
       setLoading(true, 'در حال فشرده‌سازی و ارسال برگه پاسخ...');
       try {
         let finalFiles = existingSub ? (existingSub.answer_files || []) : [];
+        let finalAnnotated = existingSub ? (existingSub.annotated_files || {}) : {};
 
         if (newFilesSelected) {
           const uploaded = await uploadFilesToExamsBucket(fileInput.files, `answers/exam_${examId}/st_${st.id}`);
-          if (existingSub && existingSub.answer_files && existingSub.answer_files.length > 0) {
-            const oldPaths = existingSub.answer_files.map(f => f.path).filter(Boolean);
-            if (oldPaths.length > 0) {
-              sb.storage.from('exams').remove(oldPaths).catch(() => {});
-            }
+          const oldPaths = [];
+          if (existingSub && existingSub.answer_files) {
+            existingSub.answer_files.forEach(f => { if (f && f.path) oldPaths.push(f.path); });
+          }
+          if (existingSub && existingSub.annotated_files) {
+            Object.values(existingSub.annotated_files).forEach(f => { if (f && f.path) oldPaths.push(f.path); });
+          }
+          if (oldPaths.length > 0) {
+            sb.storage.from('exams').remove(oldPaths).catch(() => {});
           }
           finalFiles = uploaded;
+          finalAnnotated = {};
         }
 
         const isLate = exam.deadline_at ? (Date.now() > new Date(exam.deadline_at).getTime()) : false;
@@ -2086,6 +2569,7 @@
           exam_id: examId,
           student_id: st.id,
           answer_files: finalFiles,
+          annotated_files: finalAnnotated,
           student_note: noteInput ? noteInput.value.trim() : '',
           submitted_at: new Date().toISOString(),
           is_late: isLate
@@ -2562,14 +3046,24 @@
       if (files.length === 0) {
         galleryEl.innerHTML = `<div class="col-span-2 bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center text-xs text-slate-500">${exam.files_cleaned ? 'فایل‌های این آزمون پاکسازی شده‌اند.' : 'فایلی ثبت نشده است.'}</div>`;
       } else {
+        const annMap = (sub.annotated_files && typeof sub.annotated_files === 'object') ? sub.annotated_files : {};
         galleryEl.innerHTML = files.map((f, idx) => {
           const isImg = (f.type || '').startsWith('image/');
           if (isImg) {
+            const ann = annMap[String(idx)];
+            const displayUrl = (ann && ann.url) ? ann.url : f.url;
             return `
-              <button type="button" data-lb-url="${escapeHtml(f.url)}" data-lb-name="${escapeHtml(stName + ' - برگه ' + toPersianDigits(idx + 1))}" onclick="openImageLightbox(this.dataset.lbUrl, this.dataset.lbName)" class="group relative rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 aspect-[3/4] flex items-center justify-center">
-                <img src="${escapeHtml(f.url)}" alt="برگه ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                <span class="absolute bottom-1.5 right-1.5 bg-slate-950/85 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg border border-white/10">🔍 برگه ${toPersianDigits(idx + 1)}</span>
-              </button>
+              <div class="rounded-2xl overflow-hidden border ${ann ? 'border-emerald-500/60' : 'border-slate-700'} bg-slate-950 flex flex-col">
+                <button type="button" data-lb-url="${escapeHtml(displayUrl)}" data-lb-name="${escapeHtml(stName + ' - برگه ' + toPersianDigits(idx + 1) + (ann ? ' (تصحیح‌شده)' : ''))}" onclick="openImageLightbox(this.dataset.lbUrl, this.dataset.lbName)" class="group relative aspect-[3/4] flex items-center justify-center overflow-hidden bg-slate-950">
+                  <img src="${escapeHtml(displayUrl)}" alt="برگه ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  <span class="absolute bottom-1.5 right-1.5 bg-slate-950/85 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg border border-white/10">🔍 برگه ${toPersianDigits(idx + 1)}</span>
+                  ${ann ? '<span class="absolute top-1.5 right-1.5 bg-emerald-600/95 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-lg shadow">✏️ تصحیح‌شده</span>' : ''}
+                </button>
+                <button type="button" onclick="openPenEditor(${sub.id}, ${idx})" class="w-full py-2 px-2 bg-rose-600/90 hover:bg-rose-500 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition-all">
+                  <span>✏️</span>
+                  <span>${ann ? 'ویرایش قلم' : 'تصحیح با قلم'}</span>
+                </button>
+              </div>
             `;
           }
           return `
@@ -2726,6 +3220,7 @@
         (exam.question_files || []).forEach(f => { if (f.path) paths.push(f.path); });
         subs.forEach(s => {
           (s.answer_files || []).forEach(f => { if (f.path) paths.push(f.path); });
+          Object.values(s.annotated_files || {}).forEach(f => { if (f && f.path) paths.push(f.path); });
         });
 
         for (let i = 0; i < paths.length; i += 100) {
@@ -2734,7 +3229,7 @@
         }
 
         await sb.from('exams').update({ question_files: [], files_cleaned: true }).eq('id', examId);
-        await sb.from('exam_submissions').update({ answer_files: [] }).eq('exam_id', examId);
+        await sb.from('exam_submissions').update({ answer_files: [], annotated_files: {} }).eq('exam_id', examId);
 
         await refreshAllData(false);
         showToast(`فضای ${toPersianDigits(paths.length)} فایل با موفقیت آزاد شد!`);
@@ -2757,6 +3252,7 @@
         (exam.question_files || []).forEach(f => { if (f.path) paths.push(f.path); });
         subs.forEach(s => {
           (s.answer_files || []).forEach(f => { if (f.path) paths.push(f.path); });
+          Object.values(s.annotated_files || {}).forEach(f => { if (f && f.path) paths.push(f.path); });
         });
 
         for (let i = 0; i < paths.length; i += 100) {
@@ -3274,6 +3770,1482 @@
       a.click();
       URL.revokeObjectURL(url);
       showToast('فایل گزارش آماده دانلود شد');
+    }
+
+
+    // ==================== HOMEWORK IMAGE COMPRESSION (<200KB) ====================
+    async function compressHomeworkImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const tryEncode = (maxDim, quality) => new Promise((resBlob) => {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              canvas.toBlob((blob) => resBlob(blob), 'image/jpeg', quality);
+            });
+
+            (async () => {
+              let blob = await tryEncode(1280, 0.62);
+              if (blob && blob.size > 210 * 1024) {
+                blob = await tryEncode(1150, 0.48);
+              }
+              if (blob && blob.size > 230 * 1024) {
+                blob = await tryEncode(1000, 0.42);
+              }
+              if (blob) {
+                resolve({ blob, ext: 'jpg', contentType: 'image/jpeg' });
+              } else {
+                const origExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+                resolve({ blob: file, ext: origExt, contentType: file.type || 'image/jpeg' });
+              }
+            })();
+          };
+          img.onerror = () => {
+            const origExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+            resolve({ blob: file, ext: origExt, contentType: file.type || 'image/jpeg' });
+          };
+          img.src = e.target.result;
+        };
+        reader.onerror = () => {
+          const origExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+          resolve({ blob: file, ext: origExt, contentType: file.type || 'image/jpeg' });
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadHomeworkPhotos(fileList, folderPrefix) {
+      const filesArr = Array.from(fileList || []);
+      if (filesArr.length > 4) {
+        throw new Error('برای هر تکلیف حداکثر ۴ عکس می‌توانید هم‌زمان انتخاب کنید.');
+      }
+      const uploaded = [];
+      for (let i = 0; i < filesArr.length; i++) {
+        const file = filesArr[i];
+        if (!file.type || !file.type.startsWith('image/')) {
+          throw new Error(`فایل «${file.name}» تصویر نیست. لطفاً عکس دفتر را انتخاب کنید.`);
+        }
+        const prepared = await compressHomeworkImage(file);
+        const rand = Math.random().toString(36).slice(2, 8);
+        const path = `${folderPrefix}/${Date.now()}_${i}_${rand}.${prepared.ext}`;
+
+        const { error: upErr } = await sb.storage
+          .from('exams')
+          .upload(path, prepared.blob, {
+            contentType: prepared.contentType,
+            upsert: false
+          });
+
+        if (upErr) throw upErr;
+
+        const { data: urlData } = sb.storage.from('exams').getPublicUrl(path);
+        uploaded.push({
+          name: file.name,
+          path,
+          url: urlData.publicUrl,
+          type: prepared.contentType,
+          size: prepared.blob.size
+        });
+      }
+      return uploaded;
+    }
+
+    // ==================== TEACHER HOMEWORK SHORTCUTS & CREATION ====================
+    function setHwDueShortcut(type) {
+      const daySel = document.getElementById('hw-due-day');
+      const timeWrap = document.getElementById('hw-due-time-wrap');
+      if (!daySel) return;
+
+      let offset = 1;
+      if (type === 'tomorrow') {
+        offset = 1;
+      } else if (type === 'dayAfter') {
+        offset = 2;
+      } else if (type === 'nextSaturday') {
+        const todayDay = new Date().getDay(); // 6 = Saturday
+        offset = (6 - todayDay + 7) % 7;
+        if (offset === 0) offset = 7;
+      }
+
+      const targetIso = getDateInfoByOffset(offset).iso;
+      daySel.value = targetIso;
+      if (timeWrap) timeWrap.classList.remove('opacity-40', 'pointer-events-none');
+
+      ['tomorrow', 'dayAfter', 'nextSaturday'].forEach(k => {
+        const btn = document.getElementById(`hw-sc-${k}`);
+        if (!btn) return;
+        if (k === type) {
+          btn.className = 'py-2 rounded-xl text-xs font-extrabold bg-teal-600 text-white border border-teal-500 active:scale-95 transition-all';
+        } else {
+          btn.className = 'py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-700 hover:border-teal-500/60 active:scale-95 transition-all';
+        }
+      });
+    }
+
+    function onHwDueDayManualChange() {
+      const dayVal = document.getElementById('hw-due-day').value;
+      const timeWrap = document.getElementById('hw-due-time-wrap');
+      if (timeWrap) {
+        if (dayVal === 'none') timeWrap.classList.add('opacity-40', 'pointer-events-none');
+        else timeWrap.classList.remove('opacity-40', 'pointer-events-none');
+      }
+      ['tomorrow', 'dayAfter', 'nextSaturday'].forEach(k => {
+        const btn = document.getElementById(`hw-sc-${k}`);
+        if (btn) btn.className = 'py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 border border-slate-700 hover:border-teal-500/60 active:scale-95 transition-all';
+      });
+    }
+
+    async function createNewHomework() {
+      if (!homeworkTablesReady) {
+        showToast('ابتدا کد SQL بخش تکالیف روزانه را در Supabase اجرا کنید', 'error');
+        return;
+      }
+
+      const subject = document.getElementById('hw-subject').value;
+      const title = document.getElementById('hw-title').value.trim();
+      const description = document.getElementById('hw-desc').value.trim();
+      const dayVal = document.getElementById('hw-due-day').value;
+      const timeVal = document.getElementById('hw-due-time').value;
+
+      if (!title) {
+        showToast('لطفاً موضوع تکلیف را وارد کنید', 'error');
+        document.getElementById('hw-title').focus();
+        return;
+      }
+
+      let dueIso = null;
+      if (dayVal !== 'none') {
+        const dt = new Date(`${dayVal}T${timeVal}:00`);
+        if (!isNaN(dt.getTime())) dueIso = dt.toISOString();
+      }
+
+      setLoading(true, 'در حال ثبت و انتشار تکلیف...');
+      try {
+        const { error } = await sb.from('homeworks').insert({
+          subject,
+          title,
+          description: description || null,
+          due_at: dueIso
+        });
+        if (error) throw error;
+
+        document.getElementById('hw-title').value = '';
+        document.getElementById('hw-desc').value = '';
+        await refreshAllData(false);
+        showToast('تکلیف روزانه برای کلاس ثبت و منتشر شد!');
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در ثبت تکلیف: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function getStudentDisplayName(st) {
+      if (!st) return '';
+      return st.name.startsWith('Student ')
+        ? `دانش‌آموز ${toPersianDigits(st.id)}`
+        : st.name;
+    }
+
+    function renderTeacherHomeworks() {
+      const warnEl = document.getElementById('teacher-hw-setup-warn');
+      if (warnEl) {
+        if (!homeworkTablesReady) warnEl.classList.remove('hidden');
+        else warnEl.classList.add('hidden');
+      }
+
+      const countEl = document.getElementById('teacher-hw-count-badge');
+      if (countEl) countEl.textContent = `${toPersianDigits(homeworks.length)} تکلیف`;
+
+      const container = document.getElementById('teacher-homeworks-list');
+      if (!container) return;
+
+      if (homeworks.length === 0) {
+        container.innerHTML = `<div class="card-dark rounded-3xl p-8 text-center text-xs text-slate-400">هنوز تکلیف روزانه‌ای ثبت نکرده‌اید.</div>`;
+        return;
+      }
+
+      container.innerHTML = homeworks.map(hw => {
+        const subInfo = SUBJECTS.find(s => s.key === hw.subject) || { label: hw.subject, icon: '📘', badge: 'bg-slate-700 text-slate-200 border-slate-600' };
+        const subs = teacherHomeworkSubmissions.filter(s => s.homework_id === hw.id);
+        const submittedIds = new Set(subs.map(s => s.student_id));
+        const missingStudents = students.filter(st => !submittedIds.has(st.id));
+
+        const approvedCount = subs.filter(s => s.status === 'approved').length;
+        const revisionCount = subs.filter(s => s.status === 'needs_revision').length;
+        const lateCount = subs.filter(s => s.is_late).length;
+        const unreviewedCount = subs.filter(s => s.status !== 'approved' && s.status !== 'needs_revision').length;
+
+        const missingNamesHtml = missingStudents.length === 0
+          ? `<div class="bg-emerald-950/50 border border-emerald-700/40 rounded-2xl px-3 py-2 text-[11px] font-extrabold text-emerald-300">🎉 همه ۲۰ نفر تکلیف را ارسال کرده‌اند!</div>`
+          : `
+            <div class="bg-rose-950/40 border border-rose-800/40 rounded-2xl p-2.5 space-y-1.5">
+              <div class="text-[11px] font-extrabold text-rose-300">❌ نفرستاده‌ها (${toPersianDigits(missingStudents.length)} نفر):</div>
+              <div class="flex flex-wrap gap-1">
+                ${missingStudents.map(st => `<span class="px-2 py-0.5 rounded-lg bg-slate-950/80 border border-rose-800/50 text-[10px] font-bold text-rose-200">${escapeHtml(getStudentDisplayName(st))}</span>`).join('')}
+              </div>
+            </div>
+          `;
+
+        return `
+          <div class="card-dark rounded-3xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl ${subInfo.badge} border flex items-center justify-center text-base shrink-0">${subInfo.icon}</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-white truncate">${escapeHtml(hw.title)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${subInfo.label} • تحویل: ${hw.due_at ? formatIsoDateTimeJalali(hw.due_at) : 'نامحدود'}</div>
+                </div>
+              </div>
+              ${hw.files_cleaned ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 shrink-0">🧹 عکس‌ها پاک‌شده</span>' : ''}
+            </div>
+
+            ${hw.description ? `<p class="text-[11px] text-slate-300 bg-slate-950/60 border border-slate-800/80 rounded-xl p-2.5">${escapeHtml(hw.description)}</p>` : ''}
+
+            <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded-lg bg-teal-500/15 text-teal-300 border border-teal-500/30 font-extrabold">📤 ارسالی: ${toPersianDigits(subs.length)} از ${toPersianDigits(students.length)}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">✅ تایید: ${toPersianDigits(approvedCount)}</span>
+              ${revisionCount > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">🔁 اصلاح: ${toPersianDigits(revisionCount)}</span>` : ''}
+              ${lateCount > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-orange-500/15 text-orange-300 border border-orange-500/35 font-bold">⏰ تأخیر: ${toPersianDigits(lateCount)}</span>` : ''}
+              ${unreviewedCount > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-bold">⏳ منتظر بررسی: ${toPersianDigits(unreviewedCount)}</span>` : ''}
+            </div>
+
+            ${missingNamesHtml}
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-slate-800">
+              <button type="button" onclick="openHwRapidReview(${hw.id})" ${subs.length === 0 ? 'disabled' : ''} class="py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-[11px] font-extrabold active:scale-95 transition-all">
+                ⚡ بررسی رگباری
+              </button>
+              <button type="button" onclick="openHwSubmissionsModal(${hw.id})" class="py-2.5 px-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-extrabold active:scale-95 transition-all">
+                👁️ لیست کلاس
+              </button>
+              <button type="button" onclick="cleanupSingleHomeworkPhotos(${hw.id})" ${hw.files_cleaned ? 'disabled' : ''} class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-amber-300 border border-slate-700 text-[11px] font-bold active:scale-95 transition-all">
+                🧹 پاکسازی عکس
+              </button>
+              <button type="button" onclick="deleteHomework(${hw.id})" class="py-2.5 px-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 text-rose-300 border border-rose-800/60 text-[11px] font-bold active:scale-95 transition-all">
+                🗑️ حذف
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== TEACHER HOMEWORK MODAL & RAPID REVIEW ====================
+    function openHwSubmissionsModal(hwId) {
+      activeHwIdForModal = hwId;
+      hwSubFilter = 'all';
+      setHwSubFilter('all');
+      const modal = document.getElementById('modal-hw-submissions');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHwSubmissionsModal() {
+      const modal = document.getElementById('modal-hw-submissions');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeHwIdForModal = null;
+    }
+
+    function setHwSubFilter(filter) {
+      hwSubFilter = filter;
+      ['all', 'unreviewed', 'revision', 'approved', 'late', 'missing'].forEach(f => {
+        const btn = document.getElementById(`hwfilter-${f}`);
+        if (!btn) return;
+        if (f === filter) {
+          btn.className = 'px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-teal-600 text-white shrink-0';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 shrink-0';
+        }
+      });
+      renderHwSubmissionsModalList();
+    }
+
+    function renderHwSubmissionsModalList() {
+      const hw = homeworks.find(h => h.id === activeHwIdForModal);
+      if (!hw) return;
+
+      const subInfo = SUBJECTS.find(s => s.key === hw.subject) || { label: hw.subject };
+      document.getElementById('hw-modal-title').textContent = hw.title;
+      document.getElementById('hw-modal-meta').textContent = `${subInfo.label} • تحویل: ${hw.due_at ? formatIsoDateTimeJalali(hw.due_at) : 'نامحدود'}`;
+
+      const hwSubs = teacherHomeworkSubmissions.filter(s => s.homework_id === hw.id);
+      let submittedCount = 0;
+      let approvedCount = 0;
+      let revisionCount = 0;
+      let missingCount = 0;
+
+      const rows = students.map(st => {
+        const sub = hwSubs.find(s => s.student_id === st.id);
+        if (sub) {
+          submittedCount++;
+          if (sub.status === 'approved') approvedCount++;
+          else if (sub.status === 'needs_revision') revisionCount++;
+        } else {
+          missingCount++;
+        }
+        return { student: st, sub };
+      });
+
+      document.getElementById('hwcount-submitted').textContent = toPersianDigits(submittedCount);
+      document.getElementById('hwcount-approved').textContent = toPersianDigits(approvedCount);
+      document.getElementById('hwcount-revision').textContent = toPersianDigits(revisionCount);
+      document.getElementById('hwcount-missing').textContent = toPersianDigits(missingCount);
+
+      const filtered = rows.filter(r => {
+        if (hwSubFilter === 'all') return true;
+        if (hwSubFilter === 'missing') return !r.sub;
+        if (hwSubFilter === 'late') return Boolean(r.sub && r.sub.is_late);
+        if (hwSubFilter === 'approved') return Boolean(r.sub && r.sub.status === 'approved');
+        if (hwSubFilter === 'revision') return Boolean(r.sub && r.sub.status === 'needs_revision');
+        if (hwSubFilter === 'unreviewed') return Boolean(r.sub && r.sub.status !== 'approved' && r.sub.status !== 'needs_revision');
+        return true;
+      });
+
+      const listEl = document.getElementById('hw-submissions-student-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">دانش‌آموزی در این وضعیت وجود ندارد.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const stName = `${toPersianDigits(r.student.id)}. ${getStudentDisplayName(r.student)}`;
+        if (!r.sub) {
+          return `
+            <div class="bg-slate-950/70 border border-rose-900/40 rounded-2xl p-3 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-300">${escapeHtml(stName)}</span>
+              <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-rose-500/15 text-rose-300 border border-rose-500/30">❌ نفرستاده</span>
+            </div>
+          `;
+        }
+
+        let statusPill = '<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">⏳ منتظر بررسی</span>';
+        let borderCls = 'border-teal-700/40';
+        if (r.sub.status === 'approved') {
+          statusPill = '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">✅ تاییدشده</span>';
+          borderCls = 'border-emerald-700/50';
+        } else if (r.sub.status === 'needs_revision') {
+          statusPill = '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/40">🔁 نیاز به اصلاح</span>';
+          borderCls = 'border-amber-600/50';
+        }
+
+        const latePill = r.sub.is_late
+          ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-orange-500/15 text-orange-300 border border-orange-500/35">⏰ تأخیر</span>'
+          : '';
+
+        return `
+          <div onclick="openHwRapidReview(${hw.id}, ${r.sub.student_id})" class="bg-slate-950 border ${borderCls} rounded-2xl p-3 space-y-1.5 cursor-pointer hover:bg-slate-900/90 active:scale-99 transition-all">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-white">${escapeHtml(stName)}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${latePill}
+                ${statusPill}
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-400">
+              <span>🕒 ${formatIsoDateTimeJalali(r.sub.submitted_at)} • ${toPersianDigits((r.sub.files || []).length)} عکس</span>
+              <span class="text-teal-300 font-bold">بررسی سریع ←</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openHwRapidReview(hwId, startStudentId = null) {
+      const hw = homeworks.find(h => h.id === hwId);
+      if (!hw) return;
+
+      const subs = teacherHomeworkSubmissions
+        .filter(s => s.homework_id === hwId)
+        .sort((a, b) => {
+          const rank = (s) => (s.status === 'submitted' || !s.status) ? 0 : (s.status === 'needs_revision' ? 1 : 2);
+          if (rank(a) !== rank(b)) return rank(a) - rank(b);
+          return a.student_id - b.student_id;
+        });
+
+      if (subs.length === 0) {
+        showToast('هنوز هیچ دانش‌آموزی برای این تکلیف عکسی ارسال نکرده است', 'info');
+        return;
+      }
+
+      hwRapidQueue = subs;
+      hwRapidIndex = 0;
+      if (startStudentId !== null) {
+        const foundIdx = hwRapidQueue.findIndex(s => s.student_id === startStudentId);
+        if (foundIdx >= 0) hwRapidIndex = foundIdx;
+      }
+
+      renderHwRapidReviewCard();
+      const modal = document.getElementById('modal-hw-rapid-review');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHwRapidReview() {
+      const modal = document.getElementById('modal-hw-rapid-review');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function stepHwRapidReview(delta) {
+      const next = hwRapidIndex + delta;
+      if (next < 0 || next >= hwRapidQueue.length) return;
+      hwRapidIndex = next;
+      renderHwRapidReviewCard();
+    }
+
+    function selectHwRapidPreviewImage(url, thumbIdx) {
+      const mainImg = document.getElementById('hw-rev-main-img');
+      const mainBtn = document.getElementById('hw-rev-main-img-btn');
+      if (mainImg) mainImg.src = url;
+      if (mainBtn) mainBtn.dataset.lbUrl = url;
+
+      document.querySelectorAll('[data-hw-thumb]').forEach((el, idx) => {
+        if (idx === thumbIdx) el.classList.add('ring-2', 'ring-teal-400', 'opacity-100');
+        else el.classList.remove('ring-2', 'ring-teal-400', 'opacity-100');
+      });
+    }
+
+    function renderHwRapidReviewCard() {
+      const sub = hwRapidQueue[hwRapidIndex];
+      if (!sub) return;
+      const hw = homeworks.find(h => h.id === sub.homework_id);
+      const st = students.find(s => s.id === sub.student_id);
+      const stName = st ? `${toPersianDigits(st.id)}. ${getStudentDisplayName(st)}` : '';
+
+      document.getElementById('hw-rev-student-name').textContent = stName;
+      document.getElementById('hw-rev-hw-title').textContent = hw ? hw.title : '';
+      document.getElementById('hw-rev-counter').textContent = `${toPersianDigits(hwRapidIndex + 1)} از ${toPersianDigits(hwRapidQueue.length)}`;
+
+      document.getElementById('hw-rev-prev-btn').disabled = hwRapidIndex <= 0;
+      document.getElementById('hw-rev-next-btn').disabled = hwRapidIndex >= hwRapidQueue.length - 1;
+
+      const badges = [];
+      if (sub.is_late) badges.push('<span class="px-2 py-0.5 rounded-lg font-extrabold bg-orange-500/15 text-orange-300 border border-orange-500/35">⏰ با تأخیر</span>');
+      else badges.push('<span class="px-2 py-0.5 rounded-lg font-extrabold bg-teal-500/15 text-teal-300 border border-teal-500/30">✅ به‌موقع</span>');
+
+      if (sub.status === 'approved') badges.push('<span class="px-2 py-0.5 rounded-lg font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ تاییدشده</span>');
+      else if (sub.status === 'needs_revision') badges.push('<span class="px-2 py-0.5 rounded-lg font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">🔁 نیاز به اصلاح</span>');
+      else badges.push('<span class="px-2 py-0.5 rounded-lg font-bold bg-slate-800 text-slate-300">بررسی‌نشده</span>');
+      document.getElementById('hw-rev-badges').innerHTML = badges.join('');
+
+      const noteEl = document.getElementById('hw-rev-student-note');
+      if (sub.student_note && sub.student_note.trim()) {
+        noteEl.textContent = `💬 یادداشت دانش‌آموز: «${sub.student_note}»`;
+        noteEl.classList.remove('hidden');
+      } else {
+        noteEl.classList.add('hidden');
+      }
+
+      const imgArea = document.getElementById('hw-rev-image-area');
+      const files = sub.files || [];
+      if (files.length === 0) {
+        imgArea.innerHTML = `<div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-500">${hw && hw.files_cleaned ? 'عکس‌های این تکلیف قدیمی پاکسازی شده‌اند.' : 'عکسی ثبت نشده است.'}</div>`;
+      } else {
+        const firstUrl = files[0].url;
+        const thumbsHtml = files.length > 1 ? `
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+            ${files.map((f, idx) => `
+              <button type="button" data-hw-thumb="${idx}" data-url="${escapeHtml(f.url)}" onclick="selectHwRapidPreviewImage(this.dataset.url, ${idx})" class="w-14 h-16 rounded-xl overflow-hidden border border-slate-700 shrink-0 ${idx === 0 ? 'ring-2 ring-teal-400 opacity-100' : 'opacity-70'}">
+                <img src="${escapeHtml(f.url)}" alt="صفحه ${idx + 1}" class="w-full h-full object-cover" />
+              </button>
+            `).join('')}
+          </div>
+        ` : '';
+
+        imgArea.innerHTML = `
+          <button type="button" id="hw-rev-main-img-btn" data-lb-url="${escapeHtml(firstUrl)}" data-lb-name="${escapeHtml(stName + ' — ' + (hw ? hw.title : ''))}" onclick="openImageLightbox(this.dataset.lbUrl, this.dataset.lbName)" class="relative w-full rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 max-h-[46vh] flex items-center justify-center">
+            <img id="hw-rev-main-img" src="${escapeHtml(firstUrl)}" alt="عکس دفتر" class="w-full max-h-[46vh] object-contain" />
+            <span class="absolute bottom-2 right-2 bg-slate-950/85 text-white text-[10px] font-bold px-2.5 py-1 rounded-xl border border-white/10">🔍 برای زوم روی عکس بزنید</span>
+          </button>
+          ${thumbsHtml}
+        `;
+      }
+
+      document.getElementById('hw-rev-teacher-note').value = sub.teacher_note || '';
+    }
+
+    async function saveHwRapidReview(newStatus) {
+      const sub = hwRapidQueue[hwRapidIndex];
+      if (!sub) return;
+
+      const noteVal = document.getElementById('hw-rev-teacher-note').value.trim();
+      setLoading(true, 'در حال ثبت وضعیت تکلیف...');
+      try {
+        const { error } = await sb
+          .from('homework_submissions')
+          .update({
+            status: newStatus,
+            teacher_note: noteVal || null,
+            reviewed_at: new Date().toISOString()
+          })
+          .eq('id', sub.id);
+
+        if (error) throw error;
+
+        sub.status = newStatus;
+        sub.teacher_note = noteVal || null;
+        sub.reviewed_at = new Date().toISOString();
+
+        const globalIdx = teacherHomeworkSubmissions.findIndex(s => s.id === sub.id);
+        if (globalIdx >= 0) teacherHomeworkSubmissions[globalIdx] = { ...sub };
+
+        renderTeacherHomeworks();
+        if (activeHwIdForModal) renderHwSubmissionsModalList();
+
+        showToast(newStatus === 'approved' ? '✅ تایید شد!' : '🔁 وضعیت «نیاز به اصلاح» ثبت شد');
+
+        if (hwRapidIndex < hwRapidQueue.length - 1) {
+          hwRapidIndex++;
+          renderHwRapidReviewCard();
+        } else {
+          closeHwRapidReview();
+          showToast('🎉 بررسی همه تکالیف این لیست به پایان رسید!');
+        }
+      } catch (err) {
+        showToast('خطا در ذخیره بررسی: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function cleanupSingleHomeworkPhotos(hwId) {
+      const hw = homeworks.find(h => h.id === hwId);
+      if (!hw || hw.files_cleaned) return;
+      if (!confirm('آیا عکس‌های ارسال‌شده برای این تکلیف پاک شوند؟\n(سابقه ارسال، تأخیر و تایید دانش‌آموزان کاملاً حفظ می‌شود)')) return;
+
+      setLoading(true, 'در حال پاکسازی عکس‌های تکلیف...');
+      try {
+        const subs = teacherHomeworkSubmissions.filter(s => s.homework_id === hwId);
+        const paths = [];
+        subs.forEach(s => {
+          (s.files || []).forEach(f => { if (f.path) paths.push(f.path); });
+        });
+
+        for (let i = 0; i < paths.length; i += 100) {
+          await sb.storage.from('exams').remove(paths.slice(i, i + 100));
+        }
+
+        await sb.from('homeworks').update({ files_cleaned: true }).eq('id', hwId);
+        await sb.from('homework_submissions').update({ files: [] }).eq('homework_id', hwId);
+
+        await refreshAllData(false);
+        showToast(`فضای ${toPersianDigits(paths.length)} عکس آزاد شد (سابقه حفظ شد)`);
+      } catch (err) {
+        showToast('خطا در پاکسازی عکس‌ها: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function cleanupOldHomeworkPhotos(olderThanDays = 30) {
+      const cutoffMs = Date.now() - (olderThanDays * 24 * 60 * 60 * 1000);
+      const oldHws = homeworks.filter(h => !h.files_cleaned && new Date(h.created_at).getTime() < cutoffMs);
+      if (oldHws.length === 0) {
+        showToast(`تکلیف پاکسازی‌نشده‌ای قدیمی‌تر از ${toPersianDigits(olderThanDays)} روز وجود ندارد`, 'info');
+        return;
+      }
+      if (!confirm(`آیا عکس‌های ${toPersianDigits(oldHws.length)} تکلیف قدیمی‌تر از ${toPersianDigits(olderThanDays)} روز پاک شوند؟\n(سابقه انجام دادن یا ندادن دانش‌آموزان کاملاً محفوظ می‌ماند)`)) return;
+
+      setLoading(true, 'در حال پاکسازی عکس‌های ماه‌های قبل...');
+      try {
+        const hwIds = oldHws.map(h => h.id);
+        const subs = teacherHomeworkSubmissions.filter(s => hwIds.includes(s.homework_id));
+        const paths = [];
+        subs.forEach(s => {
+          (s.files || []).forEach(f => { if (f.path) paths.push(f.path); });
+        });
+
+        for (let i = 0; i < paths.length; i += 100) {
+          await sb.storage.from('exams').remove(paths.slice(i, i + 100));
+        }
+
+        await sb.from('homeworks').update({ files_cleaned: true }).in('id', hwIds);
+        await sb.from('homework_submissions').update({ files: [] }).in('homework_id', hwIds);
+
+        await refreshAllData(false);
+        showToast(`فضای ${toPersianDigits(paths.length)} عکس قدیمی با موفقیت آزاد شد!`);
+      } catch (err) {
+        showToast('خطا در پاکسازی: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function deleteHomework(hwId) {
+      const hw = homeworks.find(h => h.id === hwId);
+      if (!hw) return;
+      if (!confirm(`آیا از حذف کامل تکلیف «${hw.title}» و تمام عکس‌های ارسالی آن مطمئن هستید؟`)) return;
+
+      setLoading(true, 'در حال حذف تکلیف...');
+      try {
+        const subs = teacherHomeworkSubmissions.filter(s => s.homework_id === hwId);
+        const paths = [];
+        subs.forEach(s => {
+          (s.files || []).forEach(f => { if (f.path) paths.push(f.path); });
+        });
+        for (let i = 0; i < paths.length; i += 100) {
+          await sb.storage.from('exams').remove(paths.slice(i, i + 100));
+        }
+
+        const { error } = await sb.from('homeworks').delete().eq('id', hwId);
+        if (error) throw error;
+
+        await refreshAllData(false);
+        showToast('تکلیف حذف شد');
+      } catch (err) {
+        showToast('خطا در حذف تکلیف: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ==================== PARENT HOMEWORK UI & SUBMISSION ====================
+    function previewStudentHwFiles(hwId) {
+      const input = document.getElementById(`student-hw-files-${hwId}`);
+      const previewEl = document.getElementById(`student-hw-files-preview-${hwId}`);
+      if (!input || !previewEl) return;
+
+      const files = Array.from(input.files || []);
+      if (files.length === 0) {
+        previewEl.innerHTML = '';
+        return;
+      }
+      if (files.length > 4) {
+        showToast('حداکثر ۴ عکس برای هر تکلیف می‌توانید انتخاب کنید', 'error');
+        input.value = '';
+        previewEl.innerHTML = '';
+        return;
+      }
+      previewEl.innerHTML = files.map((f, i) =>
+        `<div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+          <span class="truncate">${toPersianDigits(i + 1)}. ${escapeHtml(f.name)}</span>
+          <span class="text-slate-400 shrink-0 mr-2">${formatFileSizeKB(f.size)}</span>
+        </div>`
+      ).join('');
+    }
+
+    function renderParentHomeworks() {
+      const st = getSelectedParentStudent();
+      const container = document.getElementById('parent-homeworks-list');
+      const summaryEl = document.getElementById('parent-hw-summary-banner');
+      if (!st || !container) return;
+
+      updateParentHomeworkBadge();
+
+      if (homeworks.length === 0) {
+        if (summaryEl) {
+          summaryEl.className = 'rounded-2xl px-4 py-3 text-xs font-bold bg-slate-900 border border-slate-800 text-slate-400';
+          summaryEl.textContent = '📚 هنوز تکلیف روزانه‌ای ثبت نشده است.';
+        }
+        container.innerHTML = `
+          <div class="card-dark rounded-3xl p-8 text-center space-y-2">
+            <div class="text-3xl">📚</div>
+            <div class="text-xs font-bold text-slate-400">در حال حاضر تکلیفی توسط آقای آهنگر ثبت نشده است.</div>
+          </div>
+        `;
+        return;
+      }
+
+      let waitingCount = 0;
+      let revisionCount = 0;
+      homeworks.forEach(hw => {
+        if (hw.files_cleaned) return;
+        const sub = parentPrivateHwSubmissions.find(s => s.homework_id === hw.id);
+        if (!sub) waitingCount++;
+        else if (sub.status === 'needs_revision') revisionCount++;
+      });
+
+      if (summaryEl) {
+        if (waitingCount === 0 && revisionCount === 0) {
+          summaryEl.className = 'rounded-2xl px-4 py-3 text-xs font-extrabold bg-emerald-950/70 border border-emerald-700/50 text-emerald-300 flex items-center justify-between';
+          summaryEl.innerHTML = '<span>🎉 آفرین! همه تکالیف فعلی ارسال شده‌اند.</span>';
+        } else {
+          summaryEl.className = 'rounded-2xl px-4 py-3 text-xs font-extrabold bg-amber-950/60 border border-amber-600/50 text-amber-200 flex items-center justify-between flex-wrap gap-2';
+          const parts = [];
+          if (waitingCount > 0) parts.push(`⏳ ${toPersianDigits(waitingCount)} تکلیف منتظر ارسال`);
+          if (revisionCount > 0) parts.push(`🔁 ${toPersianDigits(revisionCount)} تکلیف نیاز به اصلاح`);
+          summaryEl.innerHTML = `<span>${parts.join(' • ')}</span>`;
+        }
+      }
+
+      const nowMs = Date.now();
+      container.innerHTML = homeworks.map(hw => {
+        const subInfo = SUBJECTS.find(s => s.key === hw.subject) || { label: hw.subject, icon: '📘', badge: 'bg-slate-700 text-slate-200 border-slate-600' };
+        const sub = parentPrivateHwSubmissions.find(s => s.homework_id === hw.id);
+        const dueMs = hw.due_at ? new Date(hw.due_at).getTime() : null;
+        const isPastDue = dueMs ? (nowMs > dueMs) : false;
+
+        let cardBorder = 'border-slate-700/70';
+        let statusBadge = '';
+        if (!sub) {
+          statusBadge = isPastDue
+            ? '<span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-rose-500/15 text-rose-300 border border-rose-500/35">⏰ مهلت گذشته</span>'
+            : '<span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/35">⏳ منتظر ارسال</span>';
+        } else if (sub.status === 'approved') {
+          cardBorder = 'border-emerald-600/60 bg-emerald-950/20';
+          statusBadge = '<span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ تایید آقای آهنگر</span>';
+        } else if (sub.status === 'needs_revision') {
+          cardBorder = 'border-amber-500/70 bg-amber-950/20';
+          statusBadge = '<span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/45">🔁 نیاز به اصلاح</span>';
+        } else {
+          cardBorder = 'border-teal-600/50';
+          statusBadge = sub.is_late
+            ? '<span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-orange-500/15 text-orange-300 border border-orange-500/35">📤 ارسال‌شده (با تأخیر)</span>'
+            : '<span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">📤 ارسال شد</span>';
+        }
+
+        const teacherFeedbackHtml = (sub && (sub.teacher_note || sub.status === 'needs_revision' || sub.status === 'approved')) ? `
+          <div class="${sub.status === 'needs_revision' ? 'bg-amber-950/70 border-amber-600/50 text-amber-200' : 'bg-emerald-950/60 border-emerald-700/50 text-emerald-200'} border rounded-2xl p-3 space-y-1 text-xs">
+            <div class="font-extrabold">
+              ${sub.status === 'needs_revision' ? '🔁 پیام آقای آهنگر (لطفاً اصلاح و مجدداً ارسال کنید):' : '✅ بررسی آقای آهنگر:'}
+            </div>
+            ${sub.teacher_note ? `<div class="text-[11px] leading-relaxed">«${escapeHtml(sub.teacher_note)}»</div>` : (sub.status === 'approved' ? '<div class="text-[11px]">آفرین! تکلیف شما تایید شد.</div>' : '')}
+          </div>
+        ` : '';
+
+        const existingPhotosHtml = sub ? `
+          <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-extrabold text-teal-300">📸 عکس‌های ارسال‌شده شما:</span>
+              <span class="text-slate-400">${formatIsoDateTimeJalali(sub.submitted_at)}</span>
+            </div>
+            ${hw.files_cleaned
+              ? '<div class="text-[11px] text-slate-500">عکس‌های این تکلیف قدیمی پاکسازی شده ولی سابقه انجام آن محفوظ است.</div>'
+              : renderFileChipsHtml(sub.files, 'عکسی ثبت نشده است')}
+          </div>
+        ` : '';
+
+        const canUpload = !hw.files_cleaned && (!sub || sub.status !== 'approved');
+        const uploadBoxHtml = canUpload ? `
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-200">
+              ${sub ? (sub.status === 'needs_revision' ? '🔁 ارسال عکس اصلاح‌شده دفتر:' : '🔄 جایگزینی عکس‌های تکلیف:') : '📸 ارسال عکس صفحات دفتر (تا ۴ عکس):'}
+            </div>
+            ${isPastDue && !sub ? '<div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-2.5 py-1.5">⏰ مهلت گذشته است؛ تکلیف شما با برچسب <strong>«با تأخیر»</strong> ثبت می‌شود.</div>' : ''}
+            <label class="flex items-center justify-center gap-2 w-full py-3 px-3 rounded-xl border border-dashed border-teal-600/60 bg-teal-950/25 hover:bg-teal-950/40 cursor-pointer text-xs font-extrabold text-teal-300 transition-all">
+              <span>📷</span>
+              <span>انتخاب از دوربین یا گالری (کم‌حجم‌سازی خودکار)</span>
+              <input id="student-hw-files-${hw.id}" type="file" multiple accept="image/*" onchange="previewStudentHwFiles(${hw.id})" class="hidden" />
+            </label>
+            <div id="student-hw-files-preview-${hw.id}" class="space-y-1 text-[11px] text-teal-200"></div>
+            <input id="student-hw-note-${hw.id}" type="text" maxlength="150" value="${escapeHtml(sub?.student_note || '')}" placeholder="یادداشت کوتاه برای معلم (اختیاری)..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <button type="button" onclick="submitStudentHomework(${hw.id})" class="w-full py-2.5 rounded-xl ${sub && sub.status === 'needs_revision' ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-teal-600 hover:bg-teal-500 text-white'} font-extrabold text-xs shadow-md active:scale-98 transition-all">
+              ${sub ? '🔄 ارسال مجدد عکس تکلیف' : '📤 ارسال تکلیف برای آقای آهنگر'}
+            </button>
+          </div>
+        ` : '';
+
+        return `
+          <div class="card-dark rounded-3xl p-4 space-y-3 border ${cardBorder}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl ${subInfo.badge} border flex items-center justify-center text-base shrink-0">${subInfo.icon}</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-white truncate">${escapeHtml(hw.title)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${subInfo.label}</div>
+                </div>
+              </div>
+              <div class="shrink-0">${statusBadge}</div>
+            </div>
+
+            ${hw.description ? `<p class="text-xs text-slate-300 bg-slate-950/60 border border-slate-800/80 rounded-2xl p-3 leading-relaxed">${escapeHtml(hw.description)}</p>` : ''}
+
+            <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <span>🗓️</span>
+              <span>مهلت تحویل: <strong class="${isPastDue && !sub ? 'text-rose-300' : 'text-slate-200'}">${hw.due_at ? formatIsoDateTimeJalali(hw.due_at) : 'بدون محدودیت'}</strong></span>
+            </div>
+
+            ${teacherFeedbackHtml}
+            ${existingPhotosHtml}
+            ${uploadBoxHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function submitStudentHomework(hwId) {
+      const st = getSelectedParentStudent();
+      if (!st || unlockedParentStudentId !== st.id) return;
+
+      const hw = homeworks.find(h => h.id === hwId);
+      if (!hw) return;
+
+      const fileInput = document.getElementById(`student-hw-files-${hwId}`);
+      const noteInput = document.getElementById(`student-hw-note-${hwId}`);
+      const existingSub = parentPrivateHwSubmissions.find(s => s.homework_id === hwId);
+
+      const hasNewFiles = fileInput && fileInput.files && fileInput.files.length > 0;
+      if (!hasNewFiles && !existingSub) {
+        showToast('لطفاً حداقل یک عکس از دفتر تکلیف انتخاب کنید', 'error');
+        return;
+      }
+
+      setLoading(true, 'در حال کم‌حجم‌سازی و ارسال عکس تکلیف...');
+      try {
+        let finalFiles = existingSub ? (existingSub.files || []) : [];
+
+        if (hasNewFiles) {
+          const uploaded = await uploadHomeworkPhotos(fileInput.files, `homeworks/hw_${hwId}/st_${st.id}`);
+          if (existingSub && existingSub.files && existingSub.files.length > 0) {
+            const oldPaths = existingSub.files.map(f => f.path).filter(Boolean);
+            if (oldPaths.length > 0) sb.storage.from('exams').remove(oldPaths).catch(() => {});
+          }
+          finalFiles = uploaded;
+        }
+
+        const isLate = hw.due_at ? (Date.now() > new Date(hw.due_at).getTime()) : false;
+        const payload = {
+          homework_id: hwId,
+          student_id: st.id,
+          files: finalFiles,
+          student_note: noteInput ? noteInput.value.trim() : '',
+          submitted_at: new Date().toISOString(),
+          is_late: existingSub ? (existingSub.is_late || false) : isLate,
+          status: 'submitted'
+        };
+
+        const { data, error } = await sb
+          .from('homework_submissions')
+          .upsert(payload, { onConflict: 'homework_id,student_id' })
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        const idx = parentPrivateHwSubmissions.findIndex(s => s.homework_id === hwId);
+        if (idx >= 0) parentPrivateHwSubmissions[idx] = data;
+        else parentPrivateHwSubmissions.push(data);
+
+        renderParentHomeworks();
+        showToast(
+          payload.is_late
+            ? 'تکلیف با برچسب تأخیر برای آقای آهنگر ارسال شد'
+            : 'تکلیف با موفقیت برای آقای آهنگر ارسال شد!'
+        );
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در ارسال تکلیف: ' + (err.message || 'دوباره تلاش کنید'), 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ==================== EXAM PEN ANNOTATOR (CANVAS ENGINE) ====================
+    const penState = {
+      subId: null,
+      fileIdx: null,
+      origUrl: null,
+      loadedUrl: null,
+      bgImage: null,
+      objectUrlToRevoke: null,
+      tool: 'pen',
+      color: '#ef4444',
+      size: 6,
+      actions: [],
+      isDrawing: false,
+      currentPath: null,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      isPanning: false,
+      panStartX: 0,
+      panStartY: 0,
+      panOrigX: 0,
+      panOrigY: 0,
+      pinchStartDist: 0,
+      pinchStartZoom: 1,
+      pendingTextPos: null,
+      dirty: false,
+      listenersAttached: false
+    };
+
+    async function loadImageSafeForCanvas(url) {
+      try {
+        const resp = await fetch(url, { mode: 'cors', cache: 'no-store' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const blob = await resp.blob();
+        const objUrl = URL.createObjectURL(blob);
+        return await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve({ img, objUrl });
+          img.onerror = () => {
+            URL.revokeObjectURL(objUrl);
+            reject(new Error('خطا در بارگذاری تصویر برگه'));
+          };
+          img.src = objUrl;
+        });
+      } catch (err) {
+        return await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve({ img, objUrl: null });
+          img.onerror = () => reject(err);
+          img.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+        });
+      }
+    }
+
+    async function openPenEditor(subId, fileIdx, forceOriginal = false) {
+      const sub = teacherExamSubmissions.find(s => s.id === subId);
+      if (!sub) return;
+      const file = (sub.answer_files || [])[fileIdx];
+      if (!file || !file.url) return;
+
+      const st = students.find(s => s.id === sub.student_id);
+      const stName = st ? getStudentDisplayName(st) : '';
+      const annMap = (sub.annotated_files && typeof sub.annotated_files === 'object') ? sub.annotated_files : {};
+      const existingAnn = annMap[String(fileIdx)];
+      const targetUrl = (!forceOriginal && existingAnn && existingAnn.url) ? existingAnn.url : file.url;
+
+      setLoading(true, 'در حال آماده‌سازی برگه برای تصحیح با قلم...');
+      try {
+        if (penState.objectUrlToRevoke) {
+          URL.revokeObjectURL(penState.objectUrlToRevoke);
+          penState.objectUrlToRevoke = null;
+        }
+
+        const { img, objUrl } = await loadImageSafeForCanvas(targetUrl);
+        penState.subId = subId;
+        penState.fileIdx = fileIdx;
+        penState.origUrl = file.url;
+        penState.loadedUrl = targetUrl;
+        penState.bgImage = img;
+        penState.objectUrlToRevoke = objUrl;
+        penState.actions = [];
+        penState.dirty = forceOriginal && Boolean(existingAnn);
+        penState.zoom = 1;
+        penState.panX = 0;
+        penState.panY = 0;
+
+        document.getElementById('pen-editor-title').textContent = `${stName} — برگه ${toPersianDigits(fileIdx + 1)}`;
+        const rawBtn = document.getElementById('btn-pen-load-original');
+        if (rawBtn) {
+          if (existingAnn && !forceOriginal) rawBtn.classList.remove('hidden');
+          else rawBtn.classList.add('hidden');
+        }
+
+        const modal = document.getElementById('modal-pen-editor');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        setupPenCanvases();
+        setPenTool('pen');
+        setPenColor('#ef4444', 'red');
+        setPenSize(6, 'md');
+        attachPenEventsOnce();
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در باز کردن برگه برای تصحیح: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function penLoadOriginalSheet() {
+      if (!confirm('برگه به حالت خام اولیه دانش‌آموز برگردد؟')) return;
+      openPenEditor(penState.subId, penState.fileIdx, true);
+    }
+
+    function fitPenDisplaySize() {
+      const bgCanvas = document.getElementById('pen-bg-canvas');
+      const stage = document.getElementById('pen-stage-wrap');
+      const wrap = document.getElementById('pen-transform-wrap');
+      if (!bgCanvas || !stage || !wrap || !bgCanvas.width) return;
+
+      const stageRect = stage.getBoundingClientRect();
+      const pad = 16;
+      const availW = Math.max(240, stageRect.width - pad);
+      const availH = Math.max(240, stageRect.height - pad);
+      const fitScale = Math.min(availW / bgCanvas.width, availH / bgCanvas.height);
+      const dispW = Math.round(bgCanvas.width * fitScale);
+      const dispH = Math.round(bgCanvas.height * fitScale);
+
+      wrap.style.width = `${dispW}px`;
+      wrap.style.height = `${dispH}px`;
+      bgCanvas.style.width = `${dispW}px`;
+      bgCanvas.style.height = `${dispH}px`;
+    }
+
+    function setupPenCanvases() {
+      const img = penState.bgImage;
+      if (!img) return;
+
+      const bgCanvas = document.getElementById('pen-bg-canvas');
+      const drawCanvas = document.getElementById('pen-draw-canvas');
+
+      const MAX_RES = 1600;
+      let cw = img.naturalWidth || img.width;
+      let ch = img.naturalHeight || img.height;
+      if (cw > MAX_RES || ch > MAX_RES) {
+        if (cw > ch) {
+          ch = Math.round((ch * MAX_RES) / cw);
+          cw = MAX_RES;
+        } else {
+          cw = Math.round((cw * MAX_RES) / ch);
+          ch = MAX_RES;
+        }
+      }
+
+      bgCanvas.width = cw;
+      bgCanvas.height = ch;
+      drawCanvas.width = cw;
+      drawCanvas.height = ch;
+
+      const bgCtx = bgCanvas.getContext('2d');
+      bgCtx.fillStyle = '#ffffff';
+      bgCtx.fillRect(0, 0, cw, ch);
+      bgCtx.drawImage(img, 0, 0, cw, ch);
+
+      fitPenDisplaySize();
+      applyPenTransform();
+      redrawPenCanvas();
+    }
+
+    function applyPenTransform() {
+      const wrap = document.getElementById('pen-transform-wrap');
+      if (wrap) {
+        wrap.style.transform = `translate(${penState.panX}px, ${penState.panY}px) scale(${penState.zoom})`;
+      }
+      const zLabel = document.getElementById('pen-zoom-label');
+      if (zLabel) zLabel.textContent = `${Math.round(penState.zoom * 100)}%`;
+    }
+
+    function penAdjustZoom(delta) {
+      penState.zoom = Math.max(0.7, Math.min(4, Number((penState.zoom + delta).toFixed(2))));
+      if (penState.zoom <= 1) {
+        penState.panX = 0;
+        penState.panY = 0;
+      }
+      applyPenTransform();
+    }
+
+    function penResetZoom() {
+      penState.zoom = 1;
+      penState.panX = 0;
+      penState.panY = 0;
+      applyPenTransform();
+    }
+
+    function setPenTool(tool) {
+      penState.tool = tool;
+      closePenTextPopover();
+
+      const styles = {
+        pen: 'bg-rose-600 text-white border-rose-400/50',
+        pan: 'bg-teal-600 text-white border-teal-400/50',
+        text: 'bg-amber-500 text-slate-950 border-amber-300/50',
+        eraser: 'bg-indigo-600 text-white border-indigo-400/50'
+      };
+      const subTexts = {
+        pen: 'حالت قلم: روی برگه خط بکشید یا تیک بزنید',
+        pan: 'حالت زوم و حرکت: صفحه را بکشید یا با دو انگشت بزرگ کنید',
+        text: 'حالت متن: روی هر نقطه از برگه ضربه بزنید تا نمره یا توضیح بنویسید',
+        eraser: 'حالت پاک‌کن: فقط خط‌های قرمز را پاک می‌کند (عکس برگه سالم می‌ماند)'
+      };
+
+      ['pen', 'pan', 'text', 'eraser'].forEach(t => {
+        const btn = document.getElementById(`pen-tool-${t}`);
+        if (!btn) return;
+        if (t === tool) {
+          btn.className = `py-2 rounded-xl text-xs font-extrabold border transition-all ${styles[t]}`;
+        } else {
+          btn.className = 'py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all';
+        }
+      });
+
+      const subEl = document.getElementById('pen-editor-sub');
+      if (subEl) subEl.textContent = subTexts[tool] || '';
+
+      const drawCanvas = document.getElementById('pen-draw-canvas');
+      if (drawCanvas) {
+        drawCanvas.style.cursor = tool === 'pan' ? 'grab' : (tool === 'text' ? 'text' : 'crosshair');
+      }
+    }
+
+    function setPenColor(hex, key) {
+      penState.color = hex;
+      ['red', 'green', 'blue', 'amber'].forEach(k => {
+        const btn = document.getElementById(`pen-color-${k}`);
+        if (!btn) return;
+        if (k === key) {
+          btn.classList.add('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-slate-900');
+          btn.classList.remove('opacity-75');
+        } else {
+          btn.classList.remove('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-slate-900');
+          btn.classList.add('opacity-75');
+        }
+      });
+      if (penState.tool === 'eraser' || penState.tool === 'pan') {
+        setPenTool('pen');
+      }
+    }
+
+    function setPenSize(px, key) {
+      penState.size = px;
+      ['sm', 'md', 'lg'].forEach(k => {
+        const btn = document.getElementById(`pen-size-${k}`);
+        if (!btn) return;
+        if (k === key) {
+          btn.className = 'px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-slate-800 text-teal-300';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-400';
+        }
+      });
+    }
+
+    function getCanvasPointFromClient(clientX, clientY) {
+      const drawCanvas = document.getElementById('pen-draw-canvas');
+      const rect = drawCanvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * drawCanvas.width;
+      const y = ((clientY - rect.top) / rect.height) * drawCanvas.height;
+      return { x, y };
+    }
+
+    function redrawPenCanvas() {
+      const drawCanvas = document.getElementById('pen-draw-canvas');
+      if (!drawCanvas) return;
+      const ctx = drawCanvas.getContext('2d');
+      ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+
+      const scaleFactor = Math.max(1, drawCanvas.width / 700);
+
+      penState.actions.forEach(act => {
+        ctx.save();
+        if (act.type === 'path') {
+          if (act.mode === 'eraser') {
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.lineWidth = act.width * scaleFactor * 3.2;
+          } else {
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.strokeStyle = act.color;
+            ctx.lineWidth = act.width * scaleFactor;
+          }
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          if (act.points.length === 1) {
+            ctx.arc(act.points[0].x, act.points[0].y, ctx.lineWidth / 2, 0, Math.PI * 2);
+            ctx.fillStyle = act.mode === 'eraser' ? '#000' : act.color;
+            ctx.fill();
+          } else if (act.points.length > 1) {
+            ctx.moveTo(act.points[0].x, act.points[0].y);
+            for (let i = 1; i < act.points.length; i++) {
+              const prev = act.points[i - 1];
+              const curr = act.points[i];
+              const midX = (prev.x + curr.x) / 2;
+              const midY = (prev.y + curr.y) / 2;
+              ctx.quadraticCurveTo(prev.x, prev.y, midX, midY);
+            }
+            const last = act.points[act.points.length - 1];
+            ctx.lineTo(last.x, last.y);
+            ctx.stroke();
+          }
+        } else if (act.type === 'text') {
+          ctx.globalCompositeOperation = 'source-over';
+          const fontPx = Math.round(act.fontSize * scaleFactor);
+          ctx.font = `900 ${fontPx}px Vazirmatn, Tahoma, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = Math.max(4, fontPx * 0.16);
+          ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+          ctx.strokeText(act.text, act.x, act.y);
+          ctx.fillStyle = act.color;
+          ctx.fillText(act.text, act.x, act.y);
+        }
+        ctx.restore();
+      });
+    }
+
+    function openPenTextPopover(pt) {
+      penState.pendingTextPos = pt;
+      const pop = document.getElementById('pen-text-popover');
+      const inp = document.getElementById('pen-text-input');
+      if (pop && inp) {
+        inp.value = '';
+        pop.classList.remove('hidden');
+        setTimeout(() => inp.focus(), 60);
+      }
+    }
+
+    function closePenTextPopover() {
+      const pop = document.getElementById('pen-text-popover');
+      if (pop) pop.classList.add('hidden');
+      penState.pendingTextPos = null;
+    }
+
+    function setPenQuickText(txt) {
+      const inp = document.getElementById('pen-text-input');
+      if (inp) {
+        inp.value = txt;
+        confirmPenTextStamp();
+      }
+    }
+
+    function confirmPenTextStamp() {
+      const inp = document.getElementById('pen-text-input');
+      const text = (inp ? inp.value : '').trim();
+      if (!text || !penState.pendingTextPos) {
+        closePenTextPopover();
+        return;
+      }
+      const fontSize = penState.size <= 3 ? 24 : (penState.size <= 6 ? 32 : 42);
+      penState.actions.push({
+        type: 'text',
+        color: penState.color,
+        fontSize,
+        x: penState.pendingTextPos.x,
+        y: penState.pendingTextPos.y,
+        text
+      });
+      penState.dirty = true;
+      redrawPenCanvas();
+      closePenTextPopover();
+    }
+
+    function penUndo() {
+      if (penState.actions.length === 0) return;
+      penState.actions.pop();
+      redrawPenCanvas();
+    }
+
+    function penClearAll() {
+      if (penState.actions.length === 0) return;
+      if (!confirm('تمام خطوط و متن‌هایی که الان کشیدید پاک شوند؟')) return;
+      penState.actions = [];
+      redrawPenCanvas();
+    }
+
+    function closePenEditor(force = false) {
+      if (!force && (penState.actions.length > 0 || penState.dirty)) {
+        if (!confirm('تغییرات ذخیره نشده‌اند. مطمئن هستید می‌خواهید خارج شوید؟')) return;
+      }
+      closePenTextPopover();
+      const modal = document.getElementById('modal-pen-editor');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (penState.objectUrlToRevoke) {
+        URL.revokeObjectURL(penState.objectUrlToRevoke);
+        penState.objectUrlToRevoke = null;
+      }
+      penState.actions = [];
+      penState.dirty = false;
+    }
+
+    function attachPenEventsOnce() {
+      if (penState.listenersAttached) return;
+      penState.listenersAttached = true;
+
+      const stage = document.getElementById('pen-stage-wrap');
+      const drawCanvas = document.getElementById('pen-draw-canvas');
+
+      window.addEventListener('resize', () => {
+        const modal = document.getElementById('modal-pen-editor');
+        if (modal && !modal.classList.contains('hidden')) {
+          fitPenDisplaySize();
+        }
+      });
+
+      const startDraw = (clientX, clientY) => {
+        const pt = getCanvasPointFromClient(clientX, clientY);
+        if (penState.tool === 'text') {
+          openPenTextPopover(pt);
+          return;
+        }
+        penState.isDrawing = true;
+        penState.currentPath = {
+          type: 'path',
+          mode: penState.tool === 'eraser' ? 'eraser' : 'pen',
+          color: penState.color,
+          width: penState.size,
+          points: [pt]
+        };
+        penState.actions.push(penState.currentPath);
+        penState.dirty = true;
+        redrawPenCanvas();
+      };
+
+      const moveDraw = (clientX, clientY) => {
+        if (!penState.isDrawing || !penState.currentPath) return;
+        const pt = getCanvasPointFromClient(clientX, clientY);
+        penState.currentPath.points.push(pt);
+        redrawPenCanvas();
+      };
+
+      const endDraw = () => {
+        penState.isDrawing = false;
+        penState.currentPath = null;
+      };
+
+      stage.addEventListener('touchstart', (e) => {
+        if (e.target.closest('#pen-text-popover') || e.target.closest('button')) return;
+        if (e.touches.length === 2) {
+          endDraw();
+          penState.isPanning = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          penState.pinchStartDist = Math.hypot(dx, dy);
+          penState.pinchStartZoom = penState.zoom;
+          e.preventDefault();
+          return;
+        }
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          if (penState.tool === 'pan') {
+            penState.isPanning = true;
+            penState.panStartX = t.clientX;
+            penState.panStartY = t.clientY;
+            penState.panOrigX = penState.panX;
+            penState.panOrigY = penState.panY;
+            e.preventDefault();
+          } else if (e.target === drawCanvas) {
+            e.preventDefault();
+            startDraw(t.clientX, t.clientY);
+          }
+        }
+      }, { passive: false });
+
+      stage.addEventListener('touchmove', (e) => {
+        if (e.target.closest('#pen-text-popover')) return;
+        if (e.touches.length === 2 && penState.pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          penState.zoom = Math.max(0.7, Math.min(4, penState.pinchStartZoom * (dist / penState.pinchStartDist)));
+          applyPenTransform();
+          e.preventDefault();
+          return;
+        }
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          if (penState.isPanning) {
+            penState.panX = penState.panOrigX + (t.clientX - penState.panStartX);
+            penState.panY = penState.panOrigY + (t.clientY - penState.panStartY);
+            applyPenTransform();
+            e.preventDefault();
+          } else if (penState.isDrawing) {
+            e.preventDefault();
+            moveDraw(t.clientX, t.clientY);
+          }
+        }
+      }, { passive: false });
+
+      stage.addEventListener('touchend', () => {
+        endDraw();
+        penState.isPanning = false;
+        penState.pinchStartDist = 0;
+      });
+
+      stage.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest('#pen-text-popover') || e.target.closest('button')) return;
+        if (penState.tool === 'pan') {
+          penState.isPanning = true;
+          penState.panStartX = e.clientX;
+          penState.panStartY = e.clientY;
+          penState.panOrigX = penState.panX;
+          penState.panOrigY = penState.panY;
+        } else if (e.target === drawCanvas) {
+          startDraw(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (penState.isPanning) {
+          penState.panX = penState.panOrigX + (e.clientX - penState.panStartX);
+          penState.panY = penState.panOrigY + (e.clientY - penState.panStartY);
+          applyPenTransform();
+        } else if (penState.isDrawing) {
+          moveDraw(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        endDraw();
+        penState.isPanning = false;
+      });
+    }
+
+    async function savePenAnnotation() {
+      const sub = teacherExamSubmissions.find(s => s.id === penState.subId);
+      if (!sub) return;
+
+      const bgCanvas = document.getElementById('pen-bg-canvas');
+      const drawCanvas = document.getElementById('pen-draw-canvas');
+      if (!bgCanvas || !drawCanvas) return;
+
+      setLoading(true, 'در حال ذخیره برگه تصحیح‌شده برای دانش‌آموز...');
+      try {
+        const merged = document.createElement('canvas');
+        merged.width = bgCanvas.width;
+        merged.height = bgCanvas.height;
+        const mCtx = merged.getContext('2d');
+        mCtx.drawImage(bgCanvas, 0, 0);
+        mCtx.drawImage(drawCanvas, 0, 0);
+
+        const blob = await new Promise((resolve) => merged.toBlob(resolve, 'image/jpeg', 0.78));
+        if (!blob) throw new Error('خطا در تولید تصویر خروجی');
+
+        const rand = Math.random().toString(36).slice(2, 8);
+        const path = `annotated/exam_${sub.exam_id}/st_${sub.student_id}/page_${penState.fileIdx}_${Date.now()}_${rand}.jpg`;
+
+        const { error: upErr } = await sb.storage
+          .from('exams')
+          .upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+
+        if (upErr) throw upErr;
+
+        const { data: urlData } = sb.storage.from('exams').getPublicUrl(path);
+        const prevMap = (sub.annotated_files && typeof sub.annotated_files === 'object') ? { ...sub.annotated_files } : {};
+        const oldEntry = prevMap[String(penState.fileIdx)];
+
+        prevMap[String(penState.fileIdx)] = {
+          path,
+          url: urlData.publicUrl,
+          updated_at: new Date().toISOString()
+        };
+
+        const { error: dbErr } = await sb
+          .from('exam_submissions')
+          .update({ annotated_files: prevMap })
+          .eq('id', sub.id);
+
+        if (dbErr) throw dbErr;
+
+        if (oldEntry && oldEntry.path) {
+          sb.storage.from('exams').remove([oldEntry.path]).catch(() => {});
+        }
+
+        sub.annotated_files = prevMap;
+        closePenEditor(true);
+        openGradeSubmissionModal(sub.id);
+        showToast('✅ برگه تصحیح‌شده ذخیره شد و برای دانش‌آموز قابل مشاهده است!');
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در ذخیره برگه تصحیح‌شده: ' + (err.message || 'ستون annotated_files را در Supabase چک کنید'), 'error');
+      } finally {
+        setLoading(false);
+      }
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
