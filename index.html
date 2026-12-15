@@ -78,6 +78,46 @@
       background-color: #0f172a;
       color: #f1f5f9;
     }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding-bottom: 0 !important;
+      }
+      header, #view-parent, #view-teacher, #toast, #loading-overlay,
+      #modal-teacher-auth, #modal-student-detail, #modal-exam-submissions,
+      #modal-grade-submission, #modal-hw-submissions, #modal-hw-rapid-review,
+      #modal-pen-editor, #modal-image-lightbox, .no-print {
+        display: none !important;
+      }
+      #modal-portfolio-report {
+        position: static !important;
+        inset: auto !important;
+        background: #ffffff !important;
+        display: block !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #portfolio-report-sheet {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: none !important;
+        box-shadow: none !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      .print-card {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      .print-muted {
+        color: #475569 !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen pb-24 select-none">
@@ -188,6 +228,24 @@
 
       <!-- PARENT SUB-TAB 1: DAILY LOG -->
       <div id="parent-sub-daily" class="space-y-4 animate-fade">
+
+        <!-- Class Bulletin / Circular Banner from Mr. Ahangar -->
+        <div id="parent-bulletin-box" class="hidden bg-gradient-to-l from-amber-950/85 via-slate-900 to-slate-900 border border-amber-500/40 rounded-3xl p-4 space-y-2 shadow-lg">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+              <span>📢</span>
+              <span>اطلاعیه کلاسی آقای آهنگر</span>
+            </span>
+            <span id="parent-bulletin-date" class="text-[10px] text-amber-200/80 font-bold">---</span>
+          </div>
+          <p id="parent-bulletin-text" class="text-xs text-slate-100 leading-relaxed font-medium"></p>
+          <div class="flex items-center justify-between pt-1">
+            <span id="parent-bulletin-ack-status" class="text-[11px] font-bold text-slate-400">در انتظار تایید مطالعه</span>
+            <button type="button" id="btn-ack-bulletin" onclick="acknowledgeBulletin()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold active:scale-95 transition-all">
+              ✓ خواندم و متوجه شدم
+            </button>
+          </div>
+        </div>
 
         <!-- Date Bar & Approval Status -->
         <div class="card-dark rounded-3xl p-4 space-y-3">
@@ -344,6 +402,26 @@
             💾 ذخیره موقت (بدون تایید ولی - مخصوص دانش‌آموز)
           </button>
         </div>
+
+        <!-- Two-Way Short Message Box (Parent <-> Mr. Ahangar) -->
+        <div class="card-dark rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+              <span>✉️</span>
+              <span>دفترچه رابط کوتاه با آقای آهنگر</span>
+            </h3>
+            <span class="text-[10px] text-slate-400">تعامل خانه و مدرسه</span>
+          </div>
+          <div id="parent-messages-thread" class="space-y-2 max-h-52 overflow-y-auto pl-1">
+            <!-- Rendered by JS -->
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <input id="parent-message-input" type="text" maxlength="240" placeholder="پیام کوتاه برای آقای آهنگر (مثلاً: سوال در مورد تکلیف، وضعیت سلامت...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500" onkeydown="if(event.key==='Enter') sendParentMessage()" />
+            <button type="button" onclick="sendParentMessage()" class="px-3.5 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold shrink-0 active:scale-95 transition-all">
+              ارسال
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- PARENT SUB-TAB: DAILY HOMEWORK -->
@@ -454,11 +532,30 @@
 
         <!-- Unlocked Confidential Report Card Content -->
         <div id="parent-grades-unlocked-content" class="hidden space-y-4">
-          <div class="bg-emerald-950/60 border border-emerald-700/40 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
-            <span id="unlocked-student-badge" class="font-extrabold text-emerald-300">🔓 کارنامه اختصاصی دانش‌آموز</span>
-            <button type="button" onclick="lockStudentPrivateArea()" class="text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-1 rounded-xl">
-              🔒 قفل کردن
-            </button>
+          <div class="bg-emerald-950/60 border border-emerald-700/40 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+            <span id="unlocked-student-badge" class="font-extrabold text-emerald-300 truncate">🔓 کارنامه اختصاصی دانش‌آموز</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openPortfolioModal(getSelectedParentStudent()?.id)" class="text-[11px] font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 px-2.5 py-1 rounded-xl shadow-sm active:scale-95 transition-all">
+                📋 پوشه کار ۶ ساحتی
+              </button>
+              <button type="button" onclick="lockStudentPrivateArea()" class="text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-1 rounded-xl">
+                🔒 قفل
+              </button>
+            </div>
+          </div>
+
+          <!-- Personal Badges Card (Self-Referenced Encouragement) -->
+          <div class="card-dark rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                <span>🏅</span>
+                <span>نشان‌های افتخار فردی دانش‌آموز</span>
+              </h3>
+              <span class="text-[10px] text-amber-300 font-bold">ارزیابی رشد شخصی</span>
+            </div>
+            <div id="parent-student-badges" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <!-- Rendered by JS -->
+            </div>
           </div>
 
           <!-- 7-Day Summary Cards -->
@@ -590,6 +687,25 @@
           <button id="btn-teacher-next-date" onclick="changeTeacherDate(1)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center font-bold text-slate-200 disabled:opacity-25">←</button>
         </div>
 
+        <!-- Smart Early-Warning & Action-Research Analytics -->
+        <div class="card-dark rounded-3xl p-4 space-y-3 border-teal-500/30">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-1.5">
+              <span>🧠</span>
+              <span>رصد هوشمند، هشدارها و اقدام‌پژوهی کلاس</span>
+            </h3>
+            <span class="text-[10px] px-2 py-0.5 rounded-lg bg-teal-500/15 text-teal-300 border border-teal-500/30 font-bold">هفتگی</span>
+          </div>
+
+          <div id="teacher-action-research-kpis" class="grid grid-cols-2 gap-2">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div id="teacher-early-warnings-list" class="space-y-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
         <!-- 3 Status Counters -->
         <div class="grid grid-cols-3 gap-2">
           <button onclick="setMonitorFilter('approved')" class="bg-emerald-950/60 border border-emerald-700/50 rounded-2xl p-3 text-center active:scale-95 transition-all">
@@ -617,6 +733,36 @@
         <!-- Student Monitor Cards -->
         <div id="teacher-monitor-list" class="space-y-2.5">
           <!-- Rendered by JS -->
+        </div>
+
+        <!-- Class Bulletin & Parent Messages Center -->
+        <div class="card-dark rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+              <span>📢</span>
+              <span>اطلاعیه عمومی کلاس و پیام‌های خانواده‌ها</span>
+            </h3>
+            <span id="teacher-bulletin-ack-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">تایید: ۰/۲۰</span>
+          </div>
+
+          <div class="space-y-2">
+            <textarea id="teacher-bulletin-input" rows="2" maxlength="300" placeholder="اطلاعیه یا یادآوری کلاسی برای همه خانواده‌ها (مثلاً: همراه داشتن گونیا و نقاله فردا یا زمان جلسه اولیا)..." class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+            <button type="button" onclick="publishClassBulletin()" class="w-full py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs active:scale-98 transition-all">
+              📣 انتشار اطلاعیه برای همه خانواده‌ها
+            </button>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-teal-300">✉️ پیام‌های دریافتی از اولیا</span>
+              <select id="teacher-msg-student-filter" onchange="renderTeacherBulletinAndMessages()" class="bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-bold rounded-xl px-2 py-1">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+            <div id="teacher-messages-list" class="space-y-2 max-h-64 overflow-y-auto pl-1">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
         </div>
       </div>
 
@@ -859,6 +1005,27 @@
           <button onclick="exportLogsCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-2xl shrink-0 shadow-sm active:scale-95">
             دانلود اکسل
           </button>
+        </div>
+
+        <!-- 6-Domain Portfolio & Descriptive Evaluation Report Card -->
+        <div class="card-dark rounded-3xl p-4 space-y-3 border-amber-500/30">
+          <div>
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+              <span>📋</span>
+              <span>پوشه کار الکترونیکی و کارنامه ۶ ساحتی (قابل چاپ / PDF)</span>
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+              تولید خودکار گزارش تحلیلی بر اساس ساحت‌های شش‌گانه سند تحول بنیادین، تکالیف، آزمون‌ها و ارزشیابی توصیفی برای ارائه به داوران معلم نمونه و خانواده‌ها.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="teacher-portfolio-student-select" class="flex-1 bg-slate-950 border border-slate-700 text-slate-100 text-xs font-bold rounded-2xl px-3 py-2.5">
+              <!-- Populated by JS -->
+            </select>
+            <button type="button" onclick="openPortfolioModal(Number(document.getElementById('teacher-portfolio-student-select').value))" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shrink-0 active:scale-95 transition-all">
+              مشاهده و چاپ
+            </button>
+          </div>
         </div>
 
         <!-- Edit 20 Students Names & Reset Parent PIN -->
@@ -1223,6 +1390,30 @@
     </div>
   </div>
 
+  <!-- Portfolio & 6-Domain Report Card Modal (Print / PDF Ready) -->
+  <div id="modal-portfolio-report" class="fixed inset-0 bg-slate-950/92 backdrop-blur-sm z-[75] hidden items-start justify-center p-2 sm:p-4 overflow-y-auto">
+    <div id="portfolio-report-sheet" class="bg-slate-900 border border-slate-700 rounded-3xl p-4 sm:p-6 max-w-2xl w-full shadow-2xl space-y-4 my-auto">
+      <!-- Action Toolbar (Hidden in Print) -->
+      <div class="no-print flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📋</span>
+          <span class="text-xs sm:text-sm font-extrabold text-white">پوشه کار و کارنامه ۶ ساحتی (سند تحول بنیادین)</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold active:scale-95 transition-all">
+            🖨️ چاپ / ذخیره PDF
+          </button>
+          <button type="button" onclick="closePortfolioModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center">✕</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Report Body -->
+      <div id="portfolio-report-content" class="space-y-4">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
   <!-- Fullscreen Image Lightbox -->
   <div id="modal-image-lightbox" class="fixed inset-0 bg-black/95 z-[65] hidden flex-col items-center justify-center p-3">
     <div class="w-full max-w-2xl flex items-center justify-between gap-2 pb-2">
@@ -1289,6 +1480,13 @@
     let hwSubFilter = 'all';
     let hwRapidQueue = [];
     let hwRapidIndex = 0;
+
+    let classBulletin = null;
+    let bulletinTablesReady = true;
+    let bulletinAcks = [];
+    let parentMessages = [];
+    let teacherMessages = [];
+    let portfolioExtraData = { grades: [], hwSubs: [], examSubs: [] };
 
     let teacherPin = '9999';
     let isTeacherUnlocked = false;
@@ -1508,6 +1706,7 @@
         loadParentFormForCurrentSelection();
         renderBatchGradeInputs();
         renderManageStudentsList();
+        populateExtraStudentSelectors();
       } catch (err) {
         console.error(err);
         document.getElementById('db-error-banner').classList.remove('hidden');
@@ -1596,11 +1795,15 @@
       }
       updateParentHomeworkBadge();
 
+      await loadBulletinAndMessagesData();
+      renderParentBulletinUI();
+
       if (isTeacherUnlocked) {
         renderTeacherMonitor();
         renderTeacherHomeworks();
         renderTeacherExams();
         renderTeacherRecentGrades();
+        renderTeacherBulletinAndMessages();
       }
       if (showSuccessToast) showToast('اطلاعات با موفقیت بروزرسانی شد');
     }
@@ -1622,11 +1825,13 @@
         btnParent.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white';
         viewTeacher.classList.remove('hidden');
         viewParent.classList.add('hidden');
+        populateExtraStudentSelectors();
         renderTeacherMonitor();
         renderTeacherHomeworks();
         renderTeacherExams();
         renderTeacherRecentGrades();
         renderManageStudentsList();
+        renderTeacherBulletinAndMessages();
       }
     }
 
@@ -1879,6 +2084,8 @@
       parentPrivateHwSubmissions = [];
       updateParentPrivateAreasUI();
       loadParentFormForCurrentSelection();
+      loadStudentMessagesForParent();
+      renderParentBulletinUI();
     }
 
     function changeParentDate(delta) {
@@ -2343,6 +2550,7 @@
 
         unlockedParentStudentId = st.id;
         updateParentPrivateAreasUI();
+        renderStudentBadges(st.id);
         showToast('بخش اختصاصی دانش‌آموز باز شد');
       } catch (err) {
         showToast('خطا در دریافت اطلاعات: ' + err.message, 'error');
@@ -3297,6 +3505,7 @@
     }
 
     function renderTeacherMonitor() {
+      renderTeacherSmartAnalytics();
       const dateInfo = getDateInfoByOffset(teacherDateOffset);
       document.getElementById('teacher-date-label').textContent = dateInfo.relativeLabel;
       document.getElementById('teacher-date-sub').textContent = dateInfo.jalaliFormatted;
@@ -3673,6 +3882,7 @@
         await refreshAllData(false);
         populateParentStudentDropdown();
         renderManageStudentsList();
+        populateExtraStudentSelectors();
         showToast('نام دانش‌آموزان با موفقیت ذخیره شد');
       } catch (err) {
         showToast('خطا در ذخیره نام‌ها: ' + err.message, 'error');
@@ -4649,6 +4859,645 @@
       } finally {
         setLoading(false);
       }
+    }
+
+
+    // ==================== EXEMPLARY TEACHER FEATURES (6-DOMAIN PORTFOLIO, BADGES, ANALYTICS, INTERACTION) ====================
+    function populateExtraStudentSelectors() {
+      const pSel = document.getElementById('teacher-portfolio-student-select');
+      const mSel = document.getElementById('teacher-msg-student-filter');
+      const opts = students.map(st => {
+        const name = st.name.startsWith('Student ')
+          ? `دانش‌آموز شماره ${toPersianDigits(st.id)}`
+          : `${toPersianDigits(st.id)}. ${st.name}`;
+        return `<option value="${st.id}">${escapeHtml(name)}</option>`;
+      }).join('');
+      if (pSel) pSel.innerHTML = opts;
+      if (mSel) {
+        const prev = mSel.value;
+        mSel.innerHTML = `<option value="all">همه دانش‌آموزان</option>` + opts;
+        if (prev) mSel.value = prev;
+      }
+    }
+
+    async function loadBulletinAndMessagesData() {
+      try {
+        const { data: bRows, error: bErr } = await sb
+          .from('class_bulletin')
+          .select('*')
+          .order('updated_at', { ascending: false })
+          .limit(1);
+
+        if (bErr) {
+          bulletinTablesReady = false;
+          classBulletin = null;
+          bulletinAcks = [];
+        } else {
+          bulletinTablesReady = true;
+          classBulletin = (bRows && bRows.length > 0) ? bRows[0] : null;
+          if (classBulletin) {
+            const { data: ackRows } = await sb
+              .from('bulletin_acks')
+              .select('*')
+              .eq('bulletin_id', classBulletin.id);
+            bulletinAcks = ackRows || [];
+          } else {
+            bulletinAcks = [];
+          }
+        }
+      } catch (_) {
+        bulletinTablesReady = false;
+      }
+
+      if (isTeacherUnlocked) {
+        try {
+          const { data: msgRows } = await sb
+            .from('parent_messages')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(80);
+          teacherMessages = msgRows || [];
+        } catch (_) {
+          teacherMessages = [];
+        }
+      }
+
+      await loadStudentMessagesForParent();
+    }
+
+    async function loadStudentMessagesForParent() {
+      const st = getSelectedParentStudent();
+      const threadEl = document.getElementById('parent-messages-thread');
+      if (!st || !threadEl) return;
+
+      try {
+        const { data, error } = await sb
+          .from('parent_messages')
+          .select('*')
+          .eq('student_id', st.id)
+          .order('created_at', { ascending: true })
+          .limit(30);
+
+        if (error) {
+          threadEl.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-2">برای فعال‌سازی دفترچه رابط، کد SQL جدید را در Supabase اجرا کنید.</div>`;
+          return;
+        }
+        parentMessages = data || [];
+        renderParentMessagesThread();
+      } catch (_) {
+        threadEl.innerHTML = '';
+      }
+    }
+
+    function renderParentMessagesThread() {
+      const threadEl = document.getElementById('parent-messages-thread');
+      if (!threadEl) return;
+      if (!parentMessages || parentMessages.length === 0) {
+        threadEl.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-3 bg-slate-950/60 rounded-2xl border border-slate-800/70">هنوز پیامی ثبت نشده است. در صورت نیاز یادداشت کوتاه خود را برای آقای آهنگر بنویسید.</div>`;
+        return;
+      }
+      threadEl.innerHTML = parentMessages.map(m => {
+        const isTeacher = m.sender === 'teacher';
+        return `
+          <div class="rounded-2xl px-3 py-2 text-xs ${isTeacher
+            ? 'bg-teal-950/60 border border-teal-700/40 text-teal-100 mr-4'
+            : 'bg-slate-950 border border-slate-800 text-slate-200 ml-4'}">
+            <div class="flex items-center justify-between text-[10px] mb-1">
+              <span class="font-extrabold ${isTeacher ? 'text-teal-300' : 'text-amber-300'}">${isTeacher ? '👨‍🏫 آقای آهنگر' : '👪 خانواده'}</span>
+              <span class="text-slate-500">${formatIsoDateTimeJalali(m.created_at)}</span>
+            </div>
+            <div class="leading-relaxed">${escapeHtml(m.message)}</div>
+          </div>
+        `;
+      }).join('');
+      threadEl.scrollTop = threadEl.scrollHeight;
+    }
+
+    async function sendParentMessage() {
+      const st = getSelectedParentStudent();
+      const inp = document.getElementById('parent-message-input');
+      if (!st || !inp) return;
+      const msg = inp.value.trim();
+      if (!msg) {
+        showToast('متن پیام را بنویسید', 'error');
+        return;
+      }
+
+      setLoading(true, 'در حال ارسال پیام به آقای آهنگر...');
+      try {
+        const { data, error } = await sb
+          .from('parent_messages')
+          .insert({ student_id: st.id, sender: 'parent', message: msg })
+          .select()
+          .single();
+        if (error) throw error;
+        inp.value = '';
+        parentMessages.push(data);
+        renderParentMessagesThread();
+        showToast('پیام شما برای آقای آهنگر ارسال شد');
+      } catch (err) {
+        showToast('خطا در ارسال پیام: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderParentBulletinUI() {
+      const box = document.getElementById('parent-bulletin-box');
+      const st = getSelectedParentStudent();
+      if (!box) return;
+
+      if (!bulletinTablesReady || !classBulletin || !classBulletin.message) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      document.getElementById('parent-bulletin-text').textContent = classBulletin.message;
+      document.getElementById('parent-bulletin-date').textContent = formatIsoDateTimeJalali(classBulletin.updated_at);
+
+      const ackStatusEl = document.getElementById('parent-bulletin-ack-status');
+      const ackBtn = document.getElementById('btn-ack-bulletin');
+      const hasAcked = st && bulletinAcks.some(a => a.student_id === st.id);
+
+      if (hasAcked) {
+        ackStatusEl.textContent = '✅ مطالعه این اطلاعیه توسط خانواده تایید شد';
+        ackStatusEl.className = 'text-[11px] font-extrabold text-emerald-300';
+        ackBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-950/80 text-emerald-300 border border-emerald-700/50 text-[11px] font-bold';
+        ackBtn.textContent = '✓ تایید شده';
+      } else {
+        ackStatusEl.textContent = '⏳ در انتظار تایید مطالعه توسط ولی';
+        ackStatusEl.className = 'text-[11px] font-bold text-amber-300';
+        ackBtn.className = 'px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold active:scale-95 transition-all';
+        ackBtn.textContent = '✓ خواندم و متوجه شدم';
+      }
+    }
+
+    async function acknowledgeBulletin() {
+      const st = getSelectedParentStudent();
+      if (!st || !classBulletin) return;
+
+      setLoading(true, 'در حال ثبت تایید مطالعه اطلاعیه...');
+      try {
+        const { data, error } = await sb
+          .from('bulletin_acks')
+          .upsert({
+            bulletin_id: classBulletin.id,
+            student_id: st.id,
+            acked_at: new Date().toISOString()
+          }, { onConflict: 'bulletin_id,student_id' })
+          .select()
+          .single();
+        if (error) throw error;
+
+        const idx = bulletinAcks.findIndex(a => a.student_id === st.id);
+        if (idx >= 0) bulletinAcks[idx] = data;
+        else bulletinAcks.push(data);
+
+        renderParentBulletinUI();
+        showToast('ممنون! تایید مطالعه اطلاعیه ثبت شد');
+      } catch (err) {
+        showToast('خطا در ثبت تایید: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function publishClassBulletin() {
+      const inp = document.getElementById('teacher-bulletin-input');
+      if (!inp) return;
+      const msg = inp.value.trim();
+      if (!msg) {
+        showToast('متن اطلاعیه کلاسی را وارد کنید', 'error');
+        return;
+      }
+
+      setLoading(true, 'در حال انتشار اطلاعیه برای خانواده‌ها...');
+      try {
+        let bId = classBulletin ? classBulletin.id : null;
+        if (bId) {
+          const { data, error } = await sb
+            .from('class_bulletin')
+            .update({ message: msg, updated_at: new Date().toISOString() })
+            .eq('id', bId)
+            .select()
+            .single();
+          if (error) throw error;
+          classBulletin = data;
+          await sb.from('bulletin_acks').delete().eq('bulletin_id', bId);
+          bulletinAcks = [];
+        } else {
+          const { data, error } = await sb
+            .from('class_bulletin')
+            .insert({ message: msg })
+            .select()
+            .single();
+          if (error) throw error;
+          classBulletin = data;
+          bulletinAcks = [];
+        }
+
+        inp.value = '';
+        renderParentBulletinUI();
+        renderTeacherBulletinAndMessages();
+        showToast('اطلاعیه کلاسی برای همه خانواده‌ها منتشر شد!');
+      } catch (err) {
+        showToast('خطا در انتشار اطلاعیه: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderTeacherBulletinAndMessages() {
+      const ackBadge = document.getElementById('teacher-bulletin-ack-badge');
+      if (ackBadge) {
+        ackBadge.textContent = `تایید: ${toPersianDigits(bulletinAcks.length)}/${toPersianDigits(students.length || 20)}`;
+      }
+
+      const listEl = document.getElementById('teacher-messages-list');
+      const filterSel = document.getElementById('teacher-msg-student-filter');
+      if (!listEl) return;
+
+      const stFilter = filterSel ? filterSel.value : 'all';
+      const parentOnlyMsgs = (teacherMessages || []).filter(m => m.sender === 'parent' && (stFilter === 'all' || String(m.student_id) === String(stFilter)));
+
+      if (parentOnlyMsgs.length === 0) {
+        listEl.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-4">پیام جدیدی از طرف خانواده‌ها ثبت نشده است.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = parentOnlyMsgs.slice(0, 20).map(m => {
+        const st = students.find(s => s.id === m.student_id);
+        const stName = st ? getStudentDisplayName(st) : `دانش‌آموز ${toPersianDigits(m.student_id)}`;
+        const replies = (teacherMessages || []).filter(r => r.student_id === m.student_id && r.sender === 'teacher' && new Date(r.created_at) >= new Date(m.created_at));
+        const lastReply = replies.length > 0 ? replies[replies.length - 1] : null;
+
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-amber-300">${escapeHtml(stName)}</span>
+              <span class="text-[10px] text-slate-500">${formatIsoDateTimeJalali(m.created_at)}</span>
+            </div>
+            <p class="text-slate-200 leading-relaxed">«${escapeHtml(m.message)}»</p>
+            ${lastReply ? `<div class="bg-teal-950/50 border border-teal-800/40 rounded-xl px-2.5 py-1.5 text-[11px] text-teal-200">پاسخ شما: «${escapeHtml(lastReply.message)}»</div>` : ''}
+            <div class="flex items-center gap-1.5 pt-1">
+              <input id="t-reply-input-${m.id}" type="text" maxlength="200" placeholder="پاسخ کوتاه به ولی..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-600" onkeydown="if(event.key==='Enter') replyToParentMessage(${m.id}, ${m.student_id})" />
+              <button type="button" onclick="replyToParentMessage(${m.id}, ${m.student_id})" class="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-extrabold shrink-0">پاسخ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function replyToParentMessage(msgId, studentId) {
+      const inp = document.getElementById(`t-reply-input-${msgId}`);
+      if (!inp) return;
+      const text = inp.value.trim();
+      if (!text) {
+        showToast('متن پاسخ را بنویسید', 'error');
+        return;
+      }
+
+      setLoading(true, 'در حال ارسال پاسخ به خانواده...');
+      try {
+        const { data, error } = await sb
+          .from('parent_messages')
+          .insert({ student_id: studentId, sender: 'teacher', message: text })
+          .select()
+          .single();
+        if (error) throw error;
+        inp.value = '';
+        teacherMessages.unshift(data);
+        renderTeacherBulletinAndMessages();
+        if (getSelectedParentStudent()?.id === studentId) {
+          parentMessages.push(data);
+          renderParentMessagesThread();
+        }
+        showToast('پاسخ شما برای خانواده ارسال شد');
+      } catch (err) {
+        showToast('خطا در ارسال پاسخ: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ==================== SMART CLASS ANALYTICS & ACTION RESEARCH ====================
+    function computeStudentPeriodStats(studentId, startOffset, endOffset) {
+      let studyMins = 0;
+      let mobileMins = 0;
+      let loggedDays = 0;
+      let prayersCount = 0;
+      let hygieneDays = 0;
+      let sportDays = 0;
+      let artClassDays = 0;
+      let artStudyMins = 0;
+      let highMobileStreak = 0;
+      let maxMobileStreak = 0;
+
+      for (let off = startOffset; off <= endOffset; off++) {
+        const dIso = getDateInfoByOffset(off).iso;
+        const log = dailyLogs.find(l => l.student_id === studentId && l.log_date === dIso);
+        if (!log) {
+          highMobileStreak = 0;
+          continue;
+        }
+        loggedDays++;
+        const sObj = log.subjects || {};
+        const dayStudy = Object.values(sObj).reduce((a, b) => a + Number(b || 0), 0);
+        const dayMob = Number(log.mobile_mins || 0);
+        studyMins += dayStudy;
+        mobileMins += dayMob;
+        artStudyMins += Number(sObj.art || 0);
+
+        prayersCount += (log.prayer_fajr ? 1 : 0) + (log.prayer_dhuhr_asr ? 1 : 0) + (log.prayer_maghrib_isha ? 1 : 0);
+        if (log.brushed_teeth) hygieneDays++;
+        if (log.sports) sportDays++;
+        if (log.extra_class) artClassDays++;
+
+        if (dayMob >= 120) {
+          highMobileStreak++;
+          maxMobileStreak = Math.max(maxMobileStreak, highMobileStreak);
+        } else {
+          highMobileStreak = 0;
+        }
+      }
+
+      return {
+        studyMins,
+        mobileMins,
+        loggedDays,
+        avgMobileMins: loggedDays > 0 ? Math.round(mobileMins / loggedDays) : 0,
+        prayersCount,
+        hygieneDays,
+        sportDays,
+        artClassDays,
+        artStudyMins,
+        maxMobileStreak
+      };
+    }
+
+    function renderTeacherSmartAnalytics() {
+      const kpiEl = document.getElementById('teacher-action-research-kpis');
+      const warnEl = document.getElementById('teacher-early-warnings-list');
+      if (!kpiEl || !warnEl) return;
+
+      // Compare last 7 days (-6..0) vs previous 7 days (-13..-7)
+      let curStudy = 0, prevStudy = 0;
+      let curMobSum = 0, curMobDays = 0;
+      let prevMobSum = 0, prevMobDays = 0;
+
+      const warnings = [];
+
+      students.forEach(st => {
+        const cur = computeStudentPeriodStats(st.id, -6, 0);
+        const prev = computeStudentPeriodStats(st.id, -13, -7);
+        curStudy += cur.studyMins;
+        prevStudy += prev.studyMins;
+
+        if (cur.loggedDays > 0) { curMobSum += cur.avgMobileMins; curMobDays++; }
+        if (prev.loggedDays > 0) { prevMobSum += prev.avgMobileMins; prevMobDays++; }
+
+        const stName = getStudentDisplayName(st);
+        if (cur.maxMobileStreak >= 3) {
+          warnings.push(`📱 <strong>${escapeHtml(stName)}</strong>: ${toPersianDigits(cur.maxMobileStreak)} روز پیاپی موبایل ≥ ۲ ساعت`);
+        }
+
+        // Check missed or late homeworks
+        const missedHws = homeworks.filter(hw => !teacherHomeworkSubmissions.some(s => s.homework_id === hw.id && s.student_id === st.id));
+        const lateHws = teacherHomeworkSubmissions.filter(s => s.student_id === st.id && s.is_late);
+        if (missedHws.length >= 2) {
+          warnings.push(`📚 <strong>${escapeHtml(stName)}</strong>: ${toPersianDigits(missedHws.length)} تکلیف تحویل‌نشده`);
+        } else if (lateHws.length >= 2) {
+          warnings.push(`⏰ <strong>${escapeHtml(stName)}</strong>: ${toPersianDigits(lateHws.length)} تکلیف با تأخیر`);
+        }
+      });
+
+      const studyDiffPct = prevStudy > 0 ? Math.round(((curStudy - prevStudy) / prevStudy) * 100) : (curStudy > 0 ? 100 : 0);
+      const curAvgMob = curMobDays > 0 ? Math.round(curMobSum / curMobDays) : 0;
+      const prevAvgMob = prevMobDays > 0 ? Math.round(prevMobSum / prevMobDays) : 0;
+      const mobDiffPct = prevAvgMob > 0 ? Math.round(((curAvgMob - prevAvgMob) / prevAvgMob) * 100) : 0;
+
+      const studySign = studyDiffPct >= 0 ? `+${toPersianDigits(studyDiffPct)}٪` : `${toPersianDigits(studyDiffPct)}٪`;
+      const mobSign = mobDiffPct > 0 ? `+${toPersianDigits(mobDiffPct)}٪` : `${toPersianDigits(mobDiffPct)}٪`;
+
+      kpiEl.innerHTML = `
+        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3">
+          <div class="text-[10px] text-slate-400 font-bold">رشد مطالعه ۷ روزه کلاس</div>
+          <div class="text-sm font-black mt-1 ${studyDiffPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${studySign} <span class="text-[11px] font-bold text-slate-400">(${formatMinutesPersian(curStudy)})</span></div>
+        </div>
+        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3">
+          <div class="text-[10px] text-slate-400 font-bold">تغییر میانگین موبایل</div>
+          <div class="text-sm font-black mt-1 ${mobDiffPct <= 0 ? 'text-teal-400' : 'text-amber-400'}">${mobSign} <span class="text-[11px] font-bold text-slate-400">(میانگین ${toPersianDigits(curAvgMob)} د.)</span></div>
+        </div>
+      `;
+
+      if (warnings.length === 0) {
+        warnEl.innerHTML = `<div class="bg-emerald-950/40 border border-emerald-800/40 rounded-2xl px-3 py-2 text-[11px] font-bold text-emerald-300">✅ هیچ هشدار نگران‌کننده (موبایل طولانی یا تکلیف جامانده) ثبت نشده است.</div>`;
+      } else {
+        warnEl.innerHTML = `
+          <div class="text-[11px] font-extrabold text-amber-300">⚠️ موارد نیازمند توجه زودهنگام (${toPersianDigits(warnings.length)} مورد):</div>
+          ${warnings.slice(0, 5).map(w => `<div class="bg-amber-950/45 border border-amber-700/40 rounded-xl px-3 py-1.5 text-[11px] text-amber-100">${w}</div>`).join('')}
+        `;
+      }
+    }
+
+    // ==================== PERSONAL BADGES (SELF-REFERENCED) ====================
+    function renderStudentBadges(studentId) {
+      const box = document.getElementById('parent-student-badges');
+      if (!box) return;
+
+      const cur7 = computeStudentPeriodStats(studentId, -6, 0);
+      const prev7 = computeStudentPeriodStats(studentId, -13, -7);
+
+      // 1. Regularity / Homework Badge
+      const myHwSubs = parentPrivateHwSubmissions.filter(s => s.student_id === studentId);
+      const approvedOrSubCount = myHwSubs.filter(s => !s.is_late).length;
+      const regEarned = approvedOrSubCount >= 2 || (cur7.loggedDays >= 4);
+
+      // 2. Personal Study Growth Badge
+      const growthEarned = (cur7.studyMins > 0 && cur7.studyMins >= prev7.studyMins);
+
+      // 3. Screen Time / Focus Hero Badge
+      const focusEarned = (cur7.loggedDays >= 2 && cur7.avgMobileMins <= 60);
+
+      const badges = [
+        {
+          icon: '⚡',
+          title: 'منظم هفته',
+          earned: regEarned,
+          desc: regEarned ? 'نظم عالی در ثبت گزارش و تکالیف!' : 'با ثبت منظم گزارش و تکالیف فعال می‌شود'
+        },
+        {
+          icon: '🌱',
+          title: 'رشد شخصی',
+          earned: growthEarned,
+          desc: growthEarned ? 'مطالعه‌ات نسبت به قبل حفظ یا رشد کرده!' : 'با افزایش مطالعه هفتگی نسبت به قبل فعال می‌شود'
+        },
+        {
+          icon: '🎯',
+          title: 'قهرمان تمرکز',
+          earned: focusEarned,
+          desc: focusEarned ? 'مدیریت بسیار خوب زمان استفاده از موبایل!' : 'میانگین موبایل ≤ ۶۰ دقیقه این نشان را می‌دهد'
+        }
+      ];
+
+      box.innerHTML = badges.map(b => `
+        <div class="rounded-2xl p-3 border ${b.earned
+          ? 'bg-amber-950/45 border-amber-500/50 text-amber-100'
+          : 'bg-slate-950/70 border-slate-800 text-slate-500'} space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-lg ${b.earned ? '' : 'grayscale opacity-50'}">${b.icon}</span>
+            <span class="text-[9px] font-black px-2 py-0.5 rounded-lg ${b.earned ? 'bg-amber-400/20 text-amber-300' : 'bg-slate-900 text-slate-500'}">${b.earned ? 'کسب‌شده' : 'در حال تلاش'}</span>
+          </div>
+          <div class="text-xs font-extrabold ${b.earned ? 'text-white' : 'text-slate-400'}">${b.title}</div>
+          <div class="text-[10px] leading-snug ${b.earned ? 'text-amber-200/85' : 'text-slate-500'}">${b.desc}</div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== 6-DOMAIN PORTFOLIO & DESCRIPTIVE REPORT CARD ====================
+    async function openPortfolioModal(studentId) {
+      const stId = Number(studentId);
+      const st = students.find(s => s.id === stId) || getSelectedParentStudent();
+      if (!st) return;
+
+      setLoading(true, 'در حال تهیه پوشه کار و کارنامه ۶ ساحتی...');
+      try {
+        let gradesList = parentPrivateGrades.filter(g => g.student_id === st.id);
+        let hwSubsList = parentPrivateHwSubmissions.filter(s => s.student_id === st.id);
+        let examSubsList = parentPrivateSubmissions.filter(s => s.student_id === st.id);
+
+        if (isTeacherUnlocked) {
+          const [gRes, hRes, eRes] = await Promise.all([
+            sb.from('grades').select('*').eq('student_id', st.id).order('created_at', { ascending: false }),
+            homeworkTablesReady ? sb.from('homework_submissions').select('*').eq('student_id', st.id) : Promise.resolve({ data: [] }),
+            examsTablesReady ? sb.from('exam_submissions').select('*').eq('student_id', st.id) : Promise.resolve({ data: [] })
+          ]);
+          if (!gRes.error) gradesList = gRes.data || [];
+          if (hRes && !hRes.error) hwSubsList = hRes.data || [];
+          if (eRes && !eRes.error) examSubsList = eRes.data || [];
+        }
+
+        const stats30 = computeStudentPeriodStats(st.id, -29, 0);
+        const stName = getStudentDisplayName(st);
+        const todayJalali = getDateInfoByOffset(0).jalaliFormatted;
+
+        // Calculate academic average if numeric grades exist
+        const numGrades = gradesList.filter(g => g.grade_type === 'numeric' && g.score_numeric !== null && g.score_numeric !== undefined).map(g => Number(g.score_numeric));
+        const avgScore = numGrades.length > 0 ? (numGrades.reduce((a, b) => a + b, 0) / numGrades.length).toFixed(2) : null;
+
+        // 6 Domains of Fundamental Transformation Document (سند تحول بنیادین)
+        const domains = [
+          {
+            title: '۱. ساحت تربیتی، عبادی و اخلاقی',
+            level: stats30.prayersCount >= 25 ? 'پیشرفته / مطلوب' : (stats30.prayersCount >= 10 ? 'در حال رشد' : 'نیازمند توجه و تشویق'),
+            desc: `ثبت ${toPersianDigits(stats30.prayersCount)} نوبت نماز یومیه در بازه ۳۰ روزه و پایبندی به نظم و مسئولیت‌پذیری فردی.`
+          },
+          {
+            title: '۲. ساحت زیستی و بدنی',
+            level: (stats30.hygieneDays >= 10 && stats30.avgMobileMins <= 75) ? 'مطلوب و متعادل' : 'نیازمند تنظیم عادت‌ها',
+            desc: `رعایت بهداشت فردی (مسواک) در ${toPersianDigits(stats30.hygieneDays)} روز، فعالیت ورزشی در ${toPersianDigits(stats30.sportDays)} روز و میانگین موبایل ${formatMinutesPersian(stats30.avgMobileMins)}.`
+          },
+          {
+            title: '۳. ساحت علمی و فناوری',
+            level: stats30.studyMins >= 600 ? 'فعال و پیگیر' : 'در حال شکل‌گیری عادت مطالعه',
+            desc: `مجموع مطالعه ثبت‌شده ${formatMinutesPersian(stats30.studyMins)}، ارسال ${toPersianDigits(hwSubsList.length)} تکلیف و شرکت در ${toPersianDigits(examSubsList.length)} آزمون.${avgScore ? ` میانگین نمرات کمی: ${toPersianDigits(avgScore)} از ۲۰.` : ''}`
+          },
+          {
+            title: '۴. ساحت هنری و زیباشناختی',
+            level: (stats30.artStudyMins > 0 || stats30.artClassDays > 0) ? 'فعال' : 'قابل توسعه',
+            desc: `فعالیت هنری و فوق‌برنامه: ${formatMinutesPersian(stats30.artStudyMins)} مطالعه هنر و ${toPersianDigits(stats30.artClassDays)} روز کلاس بیرون.`
+          },
+          {
+            title: '۵. ساحت اجتماعی و سیاسی',
+            level: stats30.loggedDays >= 10 ? 'همراه و مشارکت‌جو' : 'در حال همراهی',
+            desc: `مشارکت منظم در ثبت گزارش‌های کلاسی (${toPersianDigits(stats30.loggedDays)} روز ثبت‌شده) و پایبندی به مقررات و مهلت‌های کلاسی.`
+          },
+          {
+            title: '۶. ساحت اقتصادی و حرفه‌ای',
+            level: 'منظم و هدفمند',
+            desc: `مدیریت زمان بین مطالعه، استراحت و استفاده از ابزار دیجیتال و برنامه‌ریزی روزانه با همراهی خانواده.`
+          }
+        ];
+
+        // Descriptive narrative summary (ارزشیابی توصیفی)
+        const descriptiveText = stats30.loggedDays === 0
+          ? `برای «${stName}» هنوز گزارش روزانه‌ای در بازه ۳۰ روزه ثبت نشده است. با آغاز ثبت منظم گزارش‌ها و تکالیف، تصویر دقیق‌تری از روند رشد شکل می‌گیرد.`
+          : `«${stName}» در بازه ۳۰ روز اخیر در ${toPersianDigits(stats30.loggedDays)} روز گزارش فعالیت ثبت کرده و مجموعاً ${formatMinutesPersian(stats30.studyMins)} مطالعه داشته است. ${hwSubsList.length > 0 ? `در بخش تکالیف ${toPersianDigits(hwSubsList.length)} مورد ارسال شده است. ` : ''}توصیه تربیتی آقای آهنگر: استمرار در مطالعه کوتاه و روزانه، حفظ تعادل زمان استفاده از موبایل و مرور مستمر درس‌های پایه پنجم.`;
+
+        const recentGradesHtml = gradesList.length === 0
+          ? `<div class="text-xs text-slate-400 print-muted">هنوز نمره‌ای در کارنامه ثبت نشده است.</div>`
+          : gradesList.slice(0, 10).map(g => {
+              const sub = SUBJECTS.find(s => s.key === g.subject) || { label: g.subject };
+              const val = g.grade_type === 'numeric' ? `${toPersianDigits(g.score_numeric)} از ۲۰` : escapeHtml(g.score_qualitative);
+              return `
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-800/80 last:border-0 text-xs">
+                  <div>
+                    <span class="font-bold">${escapeHtml(sub.label)}</span>
+                    <span class="text-slate-400 print-muted"> — ${escapeHtml(g.title)} (${toPersianDigits(g.grade_date)})</span>
+                  </div>
+                  <span class="font-extrabold text-teal-300">${val}</span>
+                </div>
+              `;
+            }).join('');
+
+        document.getElementById('portfolio-report-content').innerHTML = `
+          <div class="print-card bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="text-base font-black">پوشه کار و کارنامه ۶ ساحتی — ${escapeHtml(stName)}</div>
+              <div class="text-xs text-slate-400 print-muted mt-0.5">پایه پنجم دبستان • آموزگار: آقای آهنگر • تاریخ صدور: ${toPersianDigits(todayJalali)}</div>
+            </div>
+            <div class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-teal-500/15 text-teal-300 border border-teal-500/30 self-start sm:self-center">
+              ارزشیابی توصیفی و رشدی
+            </div>
+          </div>
+
+          <!-- Descriptive Narrative -->
+          <div class="print-card bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-1.5">
+            <div class="text-xs font-extrabold text-amber-300">✍️ ارزیابی توصیفی و تحلیلی آموزگار</div>
+            <p class="text-xs leading-relaxed">${descriptiveText}</p>
+          </div>
+
+          <!-- 6 Domains Grid -->
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-teal-300">🧭 وضعیت در ساحت‌های شش‌گانه سند تحول بنیادین</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${domains.map(d => `
+                <div class="print-card bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-extrabold">${d.title}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-teal-500/15 text-teal-300">${d.level}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-300 print-muted leading-relaxed">${d.desc}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Grades Summary -->
+          <div class="print-card bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white">🏅 خلاصه نمرات و ارزشیابی‌های ثبت‌شده</span>
+              ${avgScore ? `<span class="text-xs font-black text-emerald-400">میانگین کمی: ${toPersianDigits(avgScore)}</span>` : ''}
+            </div>
+            <div>${recentGradesHtml}</div>
+          </div>
+        `;
+
+        const modal = document.getElementById('modal-portfolio-report');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } catch (err) {
+        showToast('خطا در تهیه پوشه کار: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function closePortfolioModal() {
+      const modal = document.getElementById('modal-portfolio-report');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
     // ==================== EXAM PEN ANNOTATOR (CANVAS ENGINE) ====================
