@@ -1287,15 +1287,15 @@
     </div>
   </div>
 
-  <!-- Fullscreen Multi-Sheet Exam Pen Annotator Modal (All Sheets Stacked Vertically) -->
+  <!-- Fullscreen Multi-Sheet Exam Pen Annotator Modal (All Sheets Stacked Vertically + Zoom) -->
   <div id="modal-pen-editor" class="fixed inset-0 bg-slate-950 z-[80] hidden flex-col select-none">
     <!-- Top Toolbar -->
-    <div class="bg-slate-900/95 border-b border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
+    <div class="bg-slate-900/95 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
       <div class="min-w-0 flex items-center gap-2">
         <button type="button" onclick="closePenEditor()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center shrink-0">✕</button>
         <div class="min-w-0">
           <div id="pen-editor-title" class="text-xs font-extrabold text-white truncate">تصحیح یکجای برگه‌ها با قلم</div>
-          <div id="pen-editor-sub" class="text-[10px] text-slate-400 truncate">همه برگه‌ها زیر هم قرار گرفته‌اند • نیازی به ذخیره تکی نیست</div>
+          <div id="pen-editor-sub" class="text-[10px] text-slate-400 truncate">با دو انگشت یا دکمه‌های + و − روی برگه زوم کنید</div>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -1303,19 +1303,31 @@
           ↩️ برگشت
         </button>
         <button type="button" onclick="saveAllPenAnnotations()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-md active:scale-95">
-          💾 ذخیره همه برگه‌ها
+          💾 ذخیره همه
         </button>
       </div>
     </div>
 
-    <!-- Vertical Multi-Sheet Scroll Workspace -->
-    <div id="pen-stage-wrap" class="flex-1 relative overflow-y-auto overflow-x-hidden bg-slate-950 px-3 py-4 space-y-5" style="touch-action: pan-y;">
-      <div id="pen-sheets-stack" class="max-w-xl mx-auto space-y-5">
+    <!-- Dedicated Zoom & Sheet Bar (Never covers the paper) -->
+    <div class="bg-slate-900/80 border-b border-slate-800/80 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-xl p-0.5">
+        <button type="button" onclick="penAdjustZoom(-0.4)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-sm active:scale-90">−</button>
+        <button type="button" id="pen-zoom-label" onclick="penResetZoom()" class="px-2 h-7 rounded-lg text-[11px] font-extrabold text-teal-300 ltr-num" title="بازگشت به ۱۰۰٪">100%</button>
+        <button type="button" onclick="penAdjustZoom(0.4)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-sm active:scale-90">+</button>
+      </div>
+      <span id="pen-active-sheet-pill" class="text-[10px] font-bold text-slate-300 bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-xl truncate">
+        برگه فعال: ۱
+      </span>
+    </div>
+
+    <!-- Vertical Multi-Sheet Scroll & Zoom Workspace (dir="ltr" for exact cross-browser scrollLeft/scrollTop) -->
+    <div id="pen-stage-wrap" dir="ltr" class="flex-1 relative overflow-auto bg-slate-950 p-3" style="-webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;">
+      <div id="pen-sheets-stack" dir="rtl" class="space-y-5 mx-auto">
         <!-- All sheets rendered vertically by JS -->
       </div>
 
       <!-- Text Stamp Popover -->
-      <div id="pen-text-popover" class="hidden fixed inset-x-3 bottom-24 z-[90] max-w-md mx-auto bg-slate-900/98 border border-teal-500/50 rounded-3xl p-3.5 shadow-2xl space-y-2.5">
+      <div id="pen-text-popover" dir="rtl" class="hidden fixed inset-x-3 bottom-24 z-[90] max-w-md mx-auto bg-slate-900/98 border border-teal-500/50 rounded-3xl p-3.5 shadow-2xl space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold text-teal-300">🔤 درج نمره یا توضیح روی برگه فعال</span>
           <button type="button" onclick="closePenTextPopover()" class="text-xs text-slate-400 hover:text-white font-bold px-1.5">✕</button>
@@ -1335,12 +1347,13 @@
       </div>
     </div>
 
-    <!-- Bottom Controls -->
+    <!-- Bottom Controls (4 Tools: Pen, Zoom/Pan, Text, Eraser) -->
     <div class="bg-slate-900/95 border-t border-slate-800 px-3 py-2.5 space-y-2 shrink-0">
-      <div class="grid grid-cols-3 gap-1.5 max-w-md mx-auto">
-        <button type="button" id="pen-tool-pen" onclick="setPenTool('pen')" class="py-2 rounded-xl text-xs font-extrabold bg-rose-600 text-white border border-rose-400/50 transition-all">✏️ قلم</button>
-        <button type="button" id="pen-tool-text" onclick="setPenTool('text')" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all">🔤 متن/نمره</button>
-        <button type="button" id="pen-tool-eraser" onclick="setPenTool('eraser')" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all">🧽 پاک‌کن</button>
+      <div class="grid grid-cols-4 gap-1.5 max-w-md mx-auto">
+        <button type="button" id="pen-tool-pen" onclick="setPenTool('pen')" class="py-2 rounded-xl text-[11px] sm:text-xs font-extrabold bg-rose-600 text-white border border-rose-400/50 transition-all">✏️ قلم</button>
+        <button type="button" id="pen-tool-pan" onclick="setPenTool('pan')" class="py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all">🔍 زوم/حرکت</button>
+        <button type="button" id="pen-tool-text" onclick="setPenTool('text')" class="py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all">🔤 متن</button>
+        <button type="button" id="pen-tool-eraser" onclick="setPenTool('eraser')" class="py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all">🧽 پاک‌کن</button>
       </div>
 
       <div class="flex items-center justify-between gap-2 max-w-md mx-auto">
@@ -1384,17 +1397,22 @@
     </div>
   </div>
 
-  <!-- Fullscreen Image Lightbox -->
+  <!-- Fullscreen Image Lightbox (With Zoom Controls & Pinch-Zoom) -->
   <div id="modal-image-lightbox" class="fixed inset-0 bg-black/95 z-[65] hidden flex-col items-center justify-center p-3">
-    <div class="w-full max-w-2xl flex items-center justify-between gap-2 pb-2">
+    <div class="w-full max-w-2xl flex items-center justify-between gap-2 pb-2 shrink-0">
       <span id="lightbox-caption" class="text-xs font-bold text-slate-200 truncate">پیش‌نمایش برگه</span>
-      <div class="flex items-center gap-2 shrink-0">
-        <a id="lightbox-download" href="#" target="_blank" download class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">⬇️ دانلود اصلی</a>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-0.5 bg-slate-900 border border-slate-700 rounded-xl p-0.5">
+          <button type="button" onclick="lightboxAdjustZoom(-0.4)" class="w-7 h-7 rounded-lg bg-slate-800 text-white font-black text-sm">−</button>
+          <button type="button" id="lightbox-zoom-label" onclick="lightboxResetZoom()" class="px-1.5 h-7 text-[10px] font-extrabold text-teal-300 ltr-num">100%</button>
+          <button type="button" onclick="lightboxAdjustZoom(0.4)" class="w-7 h-7 rounded-lg bg-slate-800 text-white font-black text-sm">+</button>
+        </div>
+        <a id="lightbox-download" href="#" target="_blank" download class="px-2.5 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">⬇️</a>
         <button onclick="closeImageLightbox()" class="w-8 h-8 rounded-full bg-slate-800 text-white font-bold flex items-center justify-center">✕</button>
       </div>
     </div>
-    <div class="flex-1 w-full flex items-center justify-center overflow-auto">
-      <img id="lightbox-img" src="" alt="پیش‌نمایش" class="max-w-full max-h-[82vh] rounded-xl object-contain shadow-2xl" />
+    <div id="lightbox-scroll-wrap" dir="ltr" class="flex-1 w-full overflow-auto flex items-start justify-center p-1" style="-webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;">
+      <img id="lightbox-img" src="" alt="پیش‌نمایش" class="rounded-xl shadow-2xl block mx-auto" style="max-width: none; width: 100%; height: auto;" />
     </div>
   </div>
 
@@ -1978,13 +1996,93 @@
       return uploaded;
     }
 
+    const lightboxState = {
+      zoom: 1,
+      baseWidth: 340,
+      pinchStartDist: 0,
+      pinchStartZoom: 1,
+      listenersAttached: false
+    };
+
+    function applyLightboxZoom(newZoom) {
+      const wrap = document.getElementById('lightbox-scroll-wrap');
+      const img = document.getElementById('lightbox-img');
+      if (!wrap || !img) return;
+      const clamped = Math.max(1, Math.min(4, Number(newZoom.toFixed(2))));
+      const oldZoom = lightboxState.zoom || 1;
+      const cx = wrap.clientWidth / 2;
+      const cy = wrap.clientHeight / 2;
+      const oldScrollLeft = wrap.scrollLeft;
+      const oldScrollTop = wrap.scrollTop;
+
+      lightboxState.zoom = clamped;
+      img.style.width = `${Math.round(lightboxState.baseWidth * clamped)}px`;
+      const lbl = document.getElementById('lightbox-zoom-label');
+      if (lbl) lbl.textContent = `${Math.round(clamped * 100)}%`;
+
+      const ratio = clamped / oldZoom;
+      wrap.scrollLeft = Math.max(0, (oldScrollLeft + cx) * ratio - cx);
+      wrap.scrollTop = Math.max(0, (oldScrollTop + cy) * ratio - cy);
+    }
+
+    function lightboxAdjustZoom(delta) {
+      applyLightboxZoom((lightboxState.zoom || 1) + delta);
+    }
+
+    function lightboxResetZoom() {
+      applyLightboxZoom(1);
+    }
+
+    function attachLightboxZoomEventsOnce() {
+      if (lightboxState.listenersAttached) return;
+      lightboxState.listenersAttached = true;
+      const wrap = document.getElementById('lightbox-scroll-wrap');
+      if (!wrap) return;
+
+      wrap.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          lightboxState.pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          lightboxState.pinchStartZoom = lightboxState.zoom;
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      wrap.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && lightboxState.pinchStartDist > 0) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          applyLightboxZoom(lightboxState.pinchStartZoom * (dist / lightboxState.pinchStartDist));
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      wrap.addEventListener('touchend', () => {
+        lightboxState.pinchStartDist = 0;
+      });
+    }
+
     function openImageLightbox(url, caption) {
-      document.getElementById('lightbox-img').src = url;
+      const img = document.getElementById('lightbox-img');
+      const wrap = document.getElementById('lightbox-scroll-wrap');
+      img.src = url;
       document.getElementById('lightbox-caption').textContent = caption || 'پیش‌نمایش برگه';
       document.getElementById('lightbox-download').href = url;
       const modal = document.getElementById('modal-image-lightbox');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+
+      lightboxState.baseWidth = Math.min(Math.max(260, (wrap ? wrap.clientWidth : window.innerWidth) - 16), 680);
+      lightboxState.zoom = 1;
+      img.style.width = `${lightboxState.baseWidth}px`;
+      const lbl = document.getElementById('lightbox-zoom-label');
+      if (lbl) lbl.textContent = '100%';
+      if (wrap) { wrap.scrollLeft = 0; wrap.scrollTop = 0; }
+      attachLightboxZoomEventsOnce();
     }
 
     function closeImageLightbox() {
@@ -5484,16 +5582,28 @@
       modal.classList.remove('flex');
     }
 
-    // ==================== MULTI-SHEET EXAM PEN ANNOTATOR ====================
+    // ==================== MULTI-SHEET EXAM PEN ANNOTATOR (VERTICAL + FULL ZOOM/PAN) ====================
     const penState = {
       subId: null,
-      sheets: [], // { idx, label, bgCanvas, drawCanvas, actions, isDrawing, currentPath, dirty, hadExistingAnn }
+      sheets: [], // { idx, rawUrl, bgCanvas, drawCanvas, actions, isDrawing, currentPath, strokeStartTime, dirty, hadExistingAnn }
       activeSheetIdx: 0,
-      tool: 'pen',
+      tool: 'pen', // 'pen' | 'pan' | 'text' | 'eraser'
       color: '#ef4444',
       size: 6,
+      zoom: 1,
+      baseWidth: 360,
       pendingTextPos: null,
       objectUrls: [],
+      pinchActive: false,
+      pinchStartDist: 0,
+      pinchStartZoom: 1,
+      pinchLastMidX: 0,
+      pinchLastMidY: 0,
+      mousePanning: false,
+      mousePanStartX: 0,
+      mousePanStartY: 0,
+      mousePanOrigScrollLeft: 0,
+      mousePanOrigScrollTop: 0,
       listenersAttached: false
     };
 
@@ -5528,9 +5638,60 @@
       penState.objectUrls = [];
     }
 
+    function computePenBaseWidth() {
+      const stage = document.getElementById('pen-stage-wrap');
+      const avail = (stage && stage.clientWidth ? stage.clientWidth : window.innerWidth) - 24;
+      return Math.min(Math.max(280, avail), 600);
+    }
+
+    function applyPenZoom(newZoom, pivotClientX = null, pivotClientY = null) {
+      const stage = document.getElementById('pen-stage-wrap');
+      const stack = document.getElementById('pen-sheets-stack');
+      if (!stage || !stack) return;
+
+      const clamped = Math.max(1, Math.min(3.5, Number(newZoom.toFixed(2))));
+      const oldZoom = penState.zoom || 1;
+      const rect = stage.getBoundingClientRect();
+      const relX = pivotClientX !== null ? (pivotClientX - rect.left) : (stage.clientWidth / 2);
+      const relY = pivotClientY !== null ? (pivotClientY - rect.top) : (stage.clientHeight / 2);
+
+      const oldScrollLeft = stage.scrollLeft;
+      const oldScrollTop = stage.scrollTop;
+
+      penState.zoom = clamped;
+      const targetW = Math.round(penState.baseWidth * clamped);
+      stack.style.width = `${targetW}px`;
+      stack.style.marginLeft = clamped <= 1 ? 'auto' : '0';
+      stack.style.marginRight = clamped <= 1 ? 'auto' : '0';
+
+      const lbl = document.getElementById('pen-zoom-label');
+      if (lbl) lbl.textContent = `${Math.round(clamped * 100)}%`;
+
+      const ratio = clamped / oldZoom;
+      if (clamped <= 1) {
+        stage.scrollLeft = 0;
+        stage.scrollTop = Math.max(0, (oldScrollTop + relY) * ratio - relY);
+      } else {
+        stage.scrollLeft = Math.max(0, (oldScrollLeft + relX) * ratio - relX);
+        stage.scrollTop = Math.max(0, (oldScrollTop + relY) * ratio - relY);
+      }
+    }
+
+    function penAdjustZoom(delta) {
+      applyPenZoom((penState.zoom || 1) + delta);
+    }
+
+    function penResetZoom() {
+      applyPenZoom(1);
+    }
+
     function setActivePenSheet(idx) {
       if (idx < 0 || idx >= penState.sheets.length) return;
       penState.activeSheetIdx = idx;
+      const pill = document.getElementById('pen-active-sheet-pill');
+      if (pill) {
+        pill.textContent = `برگه فعال: ${toPersianDigits(idx + 1)} از ${toPersianDigits(penState.sheets.length)}`;
+      }
       penState.sheets.forEach((sh, i) => {
         const card = document.getElementById(`pen-sheet-card-${i}`);
         if (!card) return;
@@ -5620,6 +5781,7 @@
             actions: [],
             isDrawing: false,
             currentPath: null,
+            strokeStartTime: 0,
             dirty: false,
             hadExistingAnn: Boolean(existingAnn)
           });
@@ -5629,6 +5791,16 @@
         const modal = document.getElementById('modal-pen-editor');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+
+        penState.baseWidth = computePenBaseWidth();
+        penState.zoom = 1;
+        stackEl.style.width = `${penState.baseWidth}px`;
+        stackEl.style.marginLeft = 'auto';
+        stackEl.style.marginRight = 'auto';
+        const lbl = document.getElementById('pen-zoom-label');
+        if (lbl) lbl.textContent = '100%';
+        const stage = document.getElementById('pen-stage-wrap');
+        if (stage) { stage.scrollLeft = 0; stage.scrollTop = 0; }
 
         setPenTool('pen');
         setPenColor('#ef4444', 'red');
@@ -5682,25 +5854,35 @@
       closePenTextPopover();
       const styles = {
         pen: 'bg-rose-600 text-white border-rose-400/50',
+        pan: 'bg-teal-600 text-white border-teal-400/50',
         text: 'bg-amber-500 text-slate-950 border-amber-300/50',
         eraser: 'bg-indigo-600 text-white border-indigo-400/50'
       };
       const subTexts = {
-        pen: 'حالت قلم: مستقیم روی هر برگه خط بکشید و برای رفتن به برگه بعدی اسکرول کنید',
+        pen: 'حالت قلم: یک انگشت خط می‌کشد • دو انگشت زوم و جابه‌جایی می‌کند',
+        pan: 'حالت زوم/حرکت: راحت با یک انگشت اسکرول کنید و با دو انگشت زوم کنید',
         text: 'حالت متن: روی هر نقطه از برگه ضربه بزنید تا نمره یا توضیح بنویسید',
         eraser: 'حالت پاک‌کن: فقط خطوط اضافی را پاک می‌کند (عکس برگه سالم می‌ماند)'
       };
-      ['pen', 'text', 'eraser'].forEach(t => {
+      ['pen', 'pan', 'text', 'eraser'].forEach(t => {
         const btn = document.getElementById(`pen-tool-${t}`);
         if (!btn) return;
         btn.className = t === tool
-          ? `py-2 rounded-xl text-xs font-extrabold border transition-all ${styles[t]}`
-          : 'py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all';
+          ? `py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition-all ${styles[t]}`
+          : 'py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition-all';
       });
       const subEl = document.getElementById('pen-editor-sub');
       if (subEl) subEl.textContent = subTexts[tool] || '';
+
       penState.sheets.forEach(sh => {
-        if (sh.drawCanvas) sh.drawCanvas.style.cursor = tool === 'text' ? 'text' : 'crosshair';
+        if (!sh.drawCanvas) return;
+        if (tool === 'pan') {
+          sh.drawCanvas.style.touchAction = 'pan-x pan-y';
+          sh.drawCanvas.style.cursor = 'grab';
+        } else {
+          sh.drawCanvas.style.touchAction = 'none';
+          sh.drawCanvas.style.cursor = tool === 'text' ? 'text' : 'crosshair';
+        }
       });
     }
 
@@ -5715,7 +5897,7 @@
         btn.classList.toggle('ring-offset-slate-900', k === key);
         btn.classList.toggle('opacity-75', k !== key);
       });
-      if (penState.tool === 'eraser') setPenTool('pen');
+      if (penState.tool === 'eraser' || penState.tool === 'pan') setPenTool('pen');
     }
 
     function setPenSize(px, key) {
@@ -5852,7 +6034,15 @@
       if (penState.listenersAttached) return;
       penState.listenersAttached = true;
 
-      const stackEl = document.getElementById('pen-sheets-stack');
+      const stage = document.getElementById('pen-stage-wrap');
+
+      window.addEventListener('resize', () => {
+        const modal = document.getElementById('modal-pen-editor');
+        if (modal && !modal.classList.contains('hidden')) {
+          penState.baseWidth = computePenBaseWidth();
+          applyPenZoom(penState.zoom);
+        }
+      });
 
       const startDrawOnSheet = (sPos, cx, cy) => {
         const sh = penState.sheets[sPos];
@@ -5864,6 +6054,7 @@
           return;
         }
         sh.isDrawing = true;
+        sh.strokeStartTime = Date.now();
         sh.currentPath = {
           type: 'path',
           mode: penState.tool === 'eraser' ? 'eraser' : 'pen',
@@ -5883,47 +6074,134 @@
         redrawPenSheet(sPos);
       };
 
+      const cancelAccidentalTouchDotAndEnd = () => {
+        const now = Date.now();
+        penState.sheets.forEach((sh, sPos) => {
+          if (sh.isDrawing && sh.currentPath && sh.currentPath.points.length <= 5 && (now - sh.strokeStartTime) < 220) {
+            if (sh.actions[sh.actions.length - 1] === sh.currentPath) {
+              sh.actions.pop();
+              redrawPenSheet(sPos);
+            }
+          }
+          sh.isDrawing = false;
+          sh.currentPath = null;
+        });
+      };
+
       const endAllSheetDraws = () => {
         penState.sheets.forEach(sh => { sh.isDrawing = false; sh.currentPath = null; });
       };
 
-      stackEl.addEventListener('touchstart', (e) => {
-        if (e.touches.length > 1) { endAllSheetDraws(); return; }
-        const sPos = findSheetPosByCanvas(e.target);
-        if (sPos >= 0 && e.touches.length === 1) {
-          e.preventDefault();
-          const t = e.touches[0];
-          startDrawOnSheet(sPos, t.clientX, t.clientY);
-        }
-      }, { passive: false });
+      // Touch: 2-finger pinch-zoom + 2-finger pan in ANY mode; 1-finger draw or native pan
+      stage.addEventListener('touchstart', (e) => {
+        if (e.target.closest('#pen-text-popover') || e.target.closest('button')) return;
 
-      stackEl.addEventListener('touchmove', (e) => {
-        const sPos = findSheetPosByCanvas(e.target);
-        if (sPos >= 0 && e.touches.length === 1) {
-          const sh = penState.sheets[sPos];
-          if (sh && sh.isDrawing) {
+        if (e.touches.length === 2) {
+          cancelAccidentalTouchDotAndEnd();
+          const t0 = e.touches[0], t1 = e.touches[1];
+          penState.pinchActive = true;
+          penState.pinchStartDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY) || 1;
+          penState.pinchStartZoom = penState.zoom;
+          penState.pinchLastMidX = (t0.clientX + t1.clientX) / 2;
+          penState.pinchLastMidY = (t0.clientY + t1.clientY) / 2;
+          e.preventDefault();
+          return;
+        }
+
+        if (e.touches.length === 1 && penState.tool !== 'pan') {
+          const sPos = findSheetPosByCanvas(e.target);
+          if (sPos >= 0) {
             e.preventDefault();
             const t = e.touches[0];
-            moveDrawOnSheet(sPos, t.clientX, t.clientY);
+            startDrawOnSheet(sPos, t.clientX, t.clientY);
           }
         }
       }, { passive: false });
 
-      stackEl.addEventListener('touchend', endAllSheetDraws);
+      stage.addEventListener('touchmove', (e) => {
+        if (e.target.closest('#pen-text-popover')) return;
 
-      stackEl.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
+        if (e.touches.length === 2 && penState.pinchActive) {
+          const t0 = e.touches[0], t1 = e.touches[1];
+          const midX = (t0.clientX + t1.clientX) / 2;
+          const midY = (t0.clientY + t1.clientY) / 2;
+          const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY) || 1;
+
+          // Pan with two-finger drag
+          stage.scrollLeft += (penState.pinchLastMidX - midX);
+          stage.scrollTop += (penState.pinchLastMidY - midY);
+          penState.pinchLastMidX = midX;
+          penState.pinchLastMidY = midY;
+
+          // Zoom pivoted around finger midpoint
+          const targetZoom = penState.pinchStartZoom * (dist / penState.pinchStartDist);
+          applyPenZoom(targetZoom, midX, midY);
+          e.preventDefault();
+          return;
+        }
+
+        if (e.touches.length === 1 && penState.tool !== 'pan') {
+          const sPos = findSheetPosByCanvas(e.target);
+          if (sPos >= 0) {
+            const sh = penState.sheets[sPos];
+            if (sh && sh.isDrawing) {
+              e.preventDefault();
+              const t = e.touches[0];
+              moveDrawOnSheet(sPos, t.clientX, t.clientY);
+            }
+          }
+        }
+      }, { passive: false });
+
+      stage.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) {
+          penState.pinchActive = false;
+          penState.pinchStartDist = 0;
+        }
+        if (e.touches.length === 0) {
+          endAllSheetDraws();
+        }
+      });
+
+      // Desktop Ctrl + Wheel zoom
+      stage.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.25 : -0.25;
+          applyPenZoom(penState.zoom + delta, e.clientX, e.clientY);
+        }
+      }, { passive: false });
+
+      // Desktop Mouse Draw / Pan
+      stage.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || e.target.closest('#pen-text-popover') || e.target.closest('button')) return;
+        if (penState.tool === 'pan') {
+          penState.mousePanning = true;
+          penState.mousePanStartX = e.clientX;
+          penState.mousePanStartY = e.clientY;
+          penState.mousePanOrigScrollLeft = stage.scrollLeft;
+          penState.mousePanOrigScrollTop = stage.scrollTop;
+          return;
+        }
         const sPos = findSheetPosByCanvas(e.target);
         if (sPos >= 0) startDrawOnSheet(sPos, e.clientX, e.clientY);
       });
 
       window.addEventListener('mousemove', (e) => {
+        if (penState.mousePanning) {
+          stage.scrollLeft = penState.mousePanOrigScrollLeft - (e.clientX - penState.mousePanStartX);
+          stage.scrollTop = penState.mousePanOrigScrollTop - (e.clientY - penState.mousePanStartY);
+          return;
+        }
         penState.sheets.forEach((sh, sPos) => {
           if (sh.isDrawing) moveDrawOnSheet(sPos, e.clientX, e.clientY);
         });
       });
 
-      window.addEventListener('mouseup', endAllSheetDraws);
+      window.addEventListener('mouseup', () => {
+        penState.mousePanning = false;
+        endAllSheetDraws();
+      });
     }
 
     async function saveAllPenAnnotations() {
