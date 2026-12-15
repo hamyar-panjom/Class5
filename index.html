@@ -187,6 +187,30 @@
     <!-- ==================== PARENT VIEW ==================== -->
     <section id="view-parent" class="space-y-4 animate-fade">
 
+      <!-- Online Class Direct Entry Card (Controlled by Mr. Ahangar) -->
+      <div id="parent-online-class-card" class="hidden bg-gradient-to-l from-emerald-950/90 via-teal-950/85 to-slate-900 border border-emerald-400/50 rounded-3xl p-4 shadow-xl shadow-emerald-950/40 space-y-3 animate-fade">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="relative flex h-3 w-3 shrink-0">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
+            </span>
+            <span class="text-xs sm:text-sm font-black text-emerald-200 truncate">کلاس آنلاین آقای آهنگر فعال است</span>
+          </div>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">زنده</span>
+        </div>
+        <p id="parent-online-class-note" class="hidden text-xs text-slate-200 font-medium leading-relaxed"></p>
+        <div class="flex items-center gap-2">
+          <a id="parent-online-class-link" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm text-center shadow-lg shadow-emerald-500/20 active:scale-98 transition-all flex items-center justify-center gap-2">
+            <span>🎥</span>
+            <span id="parent-online-class-btn-text">ورود مستقیم به کلاس آنلاین</span>
+          </a>
+          <button type="button" onclick="copyOnlineClassLink()" class="px-3 py-3 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/35 text-emerald-200 text-xs font-bold shrink-0 active:scale-95 transition-all" title="کپی لینک کلاس">
+            📋
+          </button>
+        </div>
+      </div>
+
       <!-- Student Selector Card -->
       <div class="card-dark rounded-3xl p-4">
         <div class="flex items-center justify-between gap-2 mb-2">
@@ -654,6 +678,57 @@
         <button onclick="refreshAllData()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 border border-teal-500/30 active:scale-95">
           🔄 بروزرسانی
         </button>
+      </div>
+
+      <!-- Online Class Quick Control Card (Google Meet / Gharar / Skyroom) -->
+      <div class="card-dark rounded-3xl p-3.5 space-y-3 border-emerald-500/30">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg shrink-0">🎥</span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white flex items-center gap-1.5 flex-wrap">
+                <span>کلاس آنلاین تصویری</span>
+                <span id="teacher-online-status-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400 border border-slate-700">غیرفعال</span>
+              </div>
+              <div id="teacher-online-url-preview" class="text-[10px] text-slate-400 truncate mt-0.5">لینکی ثبت نشده است</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-teacher-online-quick-toggle" onclick="toggleOnlineClassActive()" class="hidden px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold active:scale-95 transition-all">
+              فعال‌سازی
+            </button>
+            <button type="button" onclick="toggleTeacherOnlineSettingsBox()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold active:scale-95 transition-all">
+              ⚙️ تنظیم لینک
+            </button>
+          </div>
+        </div>
+
+        <div id="teacher-online-settings-box" class="hidden pt-2.5 border-t border-slate-800 space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">لینک ثابت کلاس آنلاین (گوگل میت، قرار یا اسکای‌روم):</label>
+            <input id="teacher-online-url-input" type="url" dir="ltr" placeholder="https://meet.google.com/abc-defg-hij" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-left" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">توضیح یا ساعت کلاس (اختیاری — نمایش برای خانواده‌ها):</label>
+            <input id="teacher-online-note-input" type="text" maxlength="140" placeholder="مثلاً: کلاس ریاضی فصل ۴ — امروز ساعت ۱۷:۰۰ (لطفاً میکروفون‌ها بسته باشد)" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="saveOnlineClassSettings(true)" class="py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold active:scale-95 transition-all">
+              🟢 ذخیره و نمایش دکمه ورود
+            </button>
+            <button type="button" onclick="saveOnlineClassSettings(false)" class="py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold active:scale-95 transition-all">
+              ⏸️ ذخیره و مخفی کردن
+            </button>
+          </div>
+          <div id="teacher-online-open-wrap" class="hidden flex items-center justify-between gap-2 pt-1">
+            <a id="teacher-online-open-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-teal-300 hover:text-teal-200 underline">
+              🔗 ورود معلم به کلاس آنلاین (تست لینک)
+            </a>
+            <button type="button" onclick="clearOnlineClassSettings()" class="text-[11px] font-bold text-rose-400 hover:text-rose-300">
+              🗑️ حذف لینک
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Teacher Navigation Tabs (5 Tabs) -->
@@ -1477,6 +1552,7 @@
     let portfolioExtraData = { grades: [], hwSubs: [], examSubs: [] };
 
     let teacherPin = '9999';
+    let onlineClassConfig = { url: '', note: '', active: false };
     let isTeacherUnlocked = false;
     let onlyCommentedGradesFilter = false;
 
@@ -1770,6 +1846,22 @@
       if (resSettings.data) {
         const tPinRow = resSettings.data.find(r => r.key === 'teacher_pin');
         if (tPinRow && tPinRow.value) teacherPin = normalizeDigits(tPinRow.value);
+
+        const ocRow = resSettings.data.find(r => r.key === 'online_class_config');
+        if (ocRow && ocRow.value) {
+          try {
+            const parsed = JSON.parse(ocRow.value);
+            onlineClassConfig = {
+              url: typeof parsed.url === 'string' ? parsed.url.trim() : '',
+              note: typeof parsed.note === 'string' ? parsed.note.trim() : '',
+              active: Boolean(parsed.active)
+            };
+          } catch (_) {
+            onlineClassConfig = { url: '', note: '', active: false };
+          }
+        } else {
+          onlineClassConfig = { url: '', note: '', active: false };
+        }
       }
 
       if (students.length === 0) {
@@ -1785,6 +1877,7 @@
 
       await loadBulletinAndMessagesData();
       renderParentBulletinUI();
+      renderOnlineClassUI();
 
       if (isTeacherUnlocked) {
         renderTeacherMonitor();
@@ -1820,6 +1913,7 @@
         renderTeacherRecentGrades();
         renderManageStudentsList();
         renderTeacherBulletinAndMessages();
+        renderOnlineClassUI();
       }
     }
 
@@ -5580,6 +5674,230 @@
       const modal = document.getElementById('modal-portfolio-report');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+    }
+
+    // ==================== ONLINE CLASS DIRECT ENTRY (GOOGLE MEET / GHARAR / SKYROOM) ====================
+    function normalizeOnlineClassUrl(raw) {
+      let url = String(raw || '').trim();
+      if (!url) return '';
+      if (!/^https?:\/\//i.test(url)) {
+        url = 'https://' + url;
+      }
+      try {
+        const u = new URL(url);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+        return u.href;
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function getOnlineClassButtonLabel(url) {
+      const low = String(url || '').toLowerCase();
+      if (low.includes('meet.google.com')) return 'ورود مستقیم به گوگل میت';
+      if (low.includes('gharar.ir')) return 'ورود مستقیم به کلاس قرار';
+      if (low.includes('skyroom.online')) return 'ورود مستقیم به اسکای‌روم';
+      if (low.includes('shad.ir')) return 'ورود مستقیم به کلاس شاد';
+      return 'ورود مستقیم به کلاس آنلاین';
+    }
+
+    function renderOnlineClassUI() {
+      const safeUrl = normalizeOnlineClassUrl(onlineClassConfig.url);
+      const isLive = Boolean(onlineClassConfig.active && safeUrl);
+
+      // Parent Card
+      const pCard = document.getElementById('parent-online-class-card');
+      const pLink = document.getElementById('parent-online-class-link');
+      const pBtnTxt = document.getElementById('parent-online-class-btn-text');
+      const pNote = document.getElementById('parent-online-class-note');
+
+      if (pCard && pLink && pBtnTxt && pNote) {
+        if (isLive) {
+          pCard.classList.remove('hidden');
+          pLink.href = safeUrl;
+          pBtnTxt.textContent = getOnlineClassButtonLabel(safeUrl);
+          if (onlineClassConfig.note) {
+            pNote.textContent = onlineClassConfig.note;
+            pNote.classList.remove('hidden');
+          } else {
+            pNote.textContent = '';
+            pNote.classList.add('hidden');
+          }
+        } else {
+          pCard.classList.add('hidden');
+        }
+      }
+
+      // Teacher Quick Card
+      const pill = document.getElementById('teacher-online-status-pill');
+      const preview = document.getElementById('teacher-online-url-preview');
+      const quickBtn = document.getElementById('btn-teacher-online-quick-toggle');
+      const urlInput = document.getElementById('teacher-online-url-input');
+      const noteInput = document.getElementById('teacher-online-note-input');
+      const openWrap = document.getElementById('teacher-online-open-wrap');
+      const openLink = document.getElementById('teacher-online-open-link');
+
+      if (pill) {
+        if (isLive) {
+          pill.textContent = '🟢 فعال برای خانواده‌ها';
+          pill.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        } else if (safeUrl) {
+          pill.textContent = '⏸️ آماده (مخفی)';
+          pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        } else {
+          pill.textContent = 'غیرفعال';
+          pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400 border border-slate-700';
+        }
+      }
+
+      if (preview) {
+        if (safeUrl) {
+          preview.textContent = onlineClassConfig.note ? `${onlineClassConfig.note}` : safeUrl;
+        } else {
+          preview.textContent = 'لینک ثابت گوگل میت یا قرار را یک‌بار تنظیم کنید';
+        }
+      }
+
+      if (quickBtn) {
+        if (safeUrl) {
+          quickBtn.classList.remove('hidden');
+          if (isLive) {
+            quickBtn.textContent = '🔴 پایان کلاس';
+            quickBtn.className = 'px-2.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-[11px] font-extrabold active:scale-95 transition-all';
+          } else {
+            quickBtn.textContent = '🟢 شروع کلاس';
+            quickBtn.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold active:scale-95 transition-all';
+          }
+        } else {
+          quickBtn.classList.add('hidden');
+        }
+      }
+
+      if (urlInput && document.activeElement !== urlInput) urlInput.value = onlineClassConfig.url || '';
+      if (noteInput && document.activeElement !== noteInput) noteInput.value = onlineClassConfig.note || '';
+
+      if (openWrap && openLink) {
+        if (safeUrl) {
+          openWrap.classList.remove('hidden');
+          openLink.href = safeUrl;
+        } else {
+          openWrap.classList.add('hidden');
+        }
+      }
+    }
+
+    function toggleTeacherOnlineSettingsBox() {
+      const box = document.getElementById('teacher-online-settings-box');
+      if (!box) return;
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        const urlInput = document.getElementById('teacher-online-url-input');
+        const noteInput = document.getElementById('teacher-online-note-input');
+        if (urlInput) urlInput.value = onlineClassConfig.url || '';
+        if (noteInput) noteInput.value = onlineClassConfig.note || '';
+      }
+    }
+
+    async function saveOnlineClassSettings(makeActive) {
+      const urlInput = document.getElementById('teacher-online-url-input');
+      const noteInput = document.getElementById('teacher-online-note-input');
+      const rawUrl = urlInput ? urlInput.value.trim() : '';
+      const note = noteInput ? noteInput.value.trim() : '';
+      const validUrl = normalizeOnlineClassUrl(rawUrl);
+
+      if (!validUrl) {
+        showToast('لطفاً یک لینک معتبر (مثلاً لینک گوگل میت) وارد کنید', 'error');
+        if (urlInput) urlInput.focus();
+        return;
+      }
+
+      const nextConfig = { url: validUrl, note, active: Boolean(makeActive) };
+      setLoading(true, makeActive ? 'در حال فعال‌سازی دکمه کلاس آنلاین...' : 'در حال ذخیره تنظیمات کلاس آنلاین...');
+      try {
+        const { error } = await sb
+          .from('app_settings')
+          .upsert({ key: 'online_class_config', value: JSON.stringify(nextConfig) });
+        if (error) throw error;
+
+        onlineClassConfig = nextConfig;
+        renderOnlineClassUI();
+        const box = document.getElementById('teacher-online-settings-box');
+        if (box) box.classList.add('hidden');
+        showToast(makeActive ? '🟢 دکمه ورود به کلاس آنلاین بالای پنل خانواده‌ها فعال شد!' : 'لینک کلاس ذخیره و دکمه ورود مخفی شد');
+      } catch (err) {
+        showToast('خطا در ذخیره لینک کلاس: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function toggleOnlineClassActive() {
+      const safeUrl = normalizeOnlineClassUrl(onlineClassConfig.url);
+      if (!safeUrl) {
+        toggleTeacherOnlineSettingsBox();
+        return;
+      }
+      const nextActive = !onlineClassConfig.active;
+      const nextConfig = { url: safeUrl, note: onlineClassConfig.note || '', active: nextActive };
+
+      setLoading(true, nextActive ? 'در حال فعال‌سازی کلاس آنلاین...' : 'در حال بستن دکمه کلاس آنلاین...');
+      try {
+        const { error } = await sb
+          .from('app_settings')
+          .upsert({ key: 'online_class_config', value: JSON.stringify(nextConfig) });
+        if (error) throw error;
+
+        onlineClassConfig = nextConfig;
+        renderOnlineClassUI();
+        showToast(nextActive ? '🟢 کلاس آنلاین فعال شد؛ خانواده‌ها دکمه ورود را می‌بینند!' : '🔴 دکمه کلاس آنلاین از پنل خانواده‌ها برداشته شد');
+      } catch (err) {
+        showToast('خطا در تغییر وضعیت کلاس: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function clearOnlineClassSettings() {
+      if (!confirm('لینک کلاس آنلاین به طور کامل پاک شود؟')) return;
+      const nextConfig = { url: '', note: '', active: false };
+      setLoading(true, 'در حال حذف لینک کلاس آنلاین...');
+      try {
+        const { error } = await sb
+          .from('app_settings')
+          .upsert({ key: 'online_class_config', value: JSON.stringify(nextConfig) });
+        if (error) throw error;
+
+        onlineClassConfig = nextConfig;
+        renderOnlineClassUI();
+        const box = document.getElementById('teacher-online-settings-box');
+        if (box) box.classList.add('hidden');
+        showToast('لینک کلاس آنلاین حذف شد', 'info');
+      } catch (err) {
+        showToast('خطا در حذف لینک: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function copyOnlineClassLink() {
+      const safeUrl = normalizeOnlineClassUrl(onlineClassConfig.url);
+      if (!safeUrl) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(safeUrl);
+          showToast('لینک کلاس آنلاین کپی شد');
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = safeUrl;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('لینک کلاس آنلاین کپی شد');
+        }
+      } catch (_) {
+        showToast('لینک قابل کپی نبود، مستقیم روی دکمه ورود بزنید', 'info');
+      }
     }
 
     // ==================== MULTI-SHEET EXAM PEN ANNOTATOR (VERTICAL + FULL ZOOM/PAN) ====================
