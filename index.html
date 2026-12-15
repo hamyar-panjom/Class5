@@ -3267,7 +3267,7 @@
         galleryEl.innerHTML = batchBtnHtml + `<div class="space-y-2.5">${stackedCardsHtml}</div>`;
       }
 
-      document.getElementById('gsub-grade-type') = sub.grade_type || 'numeric';
+      document.getElementById('gsub-grade-type').value = sub.grade_type || 'numeric';
       document.getElementById('gsub-feedback').value = sub.teacher_feedback || '';
       document.getElementById('gsub-sync-grades').checked = true;
       renderGradeSubInput();
