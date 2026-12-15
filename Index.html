@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#020617" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="همیار پنجم | آقای آهنگر" />
+  <title>همیار پایه پنجم | کلاس آقای آهنگر</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'Arial', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      font-family: 'Vazirmatn', Tahoma, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #020617;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(13, 148, 136, 0.16) 0%, rgba(2, 6, 23, 0) 55%),
+        radial-gradient(circle at 100% 30%, rgba(245, 158, 11, 0.06) 0%, rgba(2, 6, 23, 0) 45%);
+      color: #f1f5f9;
+      overscroll-behavior-y: contain;
+    }
+    .ltr-num {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+    }
+    input[type="password"], input[type="number"] {
+      direction: ltr;
+      unicode-bidi: plaintext;
+    }
+    input[type="range"] {
+      accent-color: #14b8a6;
+    }
+    .glass-nav {
+      background: rgba(9, 14, 28, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+    }
+    .card-dark {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    select option {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding-bottom: 0 !important;
+      }
+      header, #view-parent, #view-teacher, #toast, #loading-overlay,
+      #modal-teacher-auth, #modal-student-detail, #modal-exam-submissions,
+      #modal-grade-submission, #modal-hw-submissions, #modal-hw-rapid-review,
+      #modal-pen-editor, #modal-image-lightbox, .no-print {
+        display: none !important;
+      }
+      #modal-portfolio-report {
+        position: static !important;
+        inset: auto !important;
+        background: #ffffff !important;
+        display: block !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #portfolio-report-sheet {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: none !important;
+        box-shadow: none !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      .print-card {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      .print-muted {
+        color: #475569 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 select-none">
+
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] hidden max-w-[92vw] w-max px-4 py-3 rounded-2xl shadow-2xl border border-white/10 text-xs sm:text-sm font-bold text-white transition-all duration-200 flex items-center gap-2">
+    <span id="toast-icon"></span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <div id="loading-overlay" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[60] flex items-center justify-center">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-3xl p-6 shadow-2xl flex flex-col items-center gap-3 max-w-xs mx-4 text-center">
+      <div class="w-10 h-10 border-4 border-teal-400 border-t-transparent rounded-full animate-spin"></div>
+      <p id="loading-title" class="text-sm font-extrabold text-slate-100">در حال اتصال به سامانه کلاس...</p>
+      <p class="text-xs text-slate-400">کلاس پنجم — آقای آهنگر</p>
+    </div>
+  </div>
+
+  <div id="db-error-banner" class="hidden bg-rose-950/90 border-b border-rose-800 p-4 text-rose-100 text-xs leading-relaxed">
+    <div class="max-w-xl mx-auto flex flex-col gap-2">
+      <div class="font-bold text-sm flex items-center gap-1.5 text-rose-300">
+        <span>⚠️</span>
+        <span>خطا در دریافت اطلاعات از دیتابیس</span>
+      </div>
+      <p id="db-error-detail">اتصال برقرار نشد. لطفاً اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.</p>
+      <button onclick="initApp()" class="self-start bg-rose-600 hover:bg-rose-500 text-white px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-sm active:scale-95">
+        تلاش مجدد برای اتصال
+      </button>
+    </div>
+  </div>
+
+  <header class="glass-nav sticky top-0 z-30">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-700 flex items-center justify-center text-lg shadow-lg shadow-teal-950/60 shrink-0 border border-teal-300/20">
+          🎓
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h1 class="font-extrabold text-sm sm:text-base text-white tracking-tight leading-tight">همیار پایه پنجم</h1>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 shrink-0">
+              آقای آهنگر
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-medium truncate mt-0.5" id="header-today-date">در حال بارگذاری تاریخ...</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-950/90 p-1 rounded-2xl flex items-center gap-1 border border-slate-800 shrink-0">
+        <button id="btn-mode-parent" onclick="switchMode('parent')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-teal-600 text-white shadow-sm">
+          پنل خانواده
+        </button>
+        <button id="btn-mode-teacher" onclick="openTeacherAuth()" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white">
+          پنل معلم
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-xl mx-auto px-4 pt-4">
+
+    <!-- ==================== PARENT VIEW ==================== -->
+    <section id="view-parent" class="space-y-4 animate-fade">
+
+      <div class="card-dark rounded-3xl p-4">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <label for="parent-student-select" class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+            <span class="text-teal-400">👤</span>
+            <span>دانش‌آموز (کلاس آقای آهنگر):</span>
+          </label>
+          <span id="parent-pin-hint" class="text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-lg font-semibold hidden">
+            رمز اولیه ولی: <span class="ltr-num">1234</span>
+          </span>
+        </div>
+        <div class="relative">
+          <select id="parent-student-select" onchange="onParentStudentChange()" class="w-full bg-slate-950 border border-slate-700/90 text-slate-100 text-sm font-extrabold rounded-2xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+            <option value="">در حال دریافت لیست دانش‌آموزان...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-5 gap-1 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
+        <button id="ptab-daily" onclick="switchParentTab('daily')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-extrabold bg-slate-800 text-teal-300 border border-slate-700/80 shadow-sm transition-all relative">
+          📝 گزارش
+        </button>
+        <button id="ptab-homework" onclick="switchParentTab('homework')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative">
+          📚 تکالیف
+          <span id="ptab-hw-badge" class="hidden absolute top-1 left-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center"></span>
+        </button>
+        <button id="ptab-exams" onclick="switchParentTab('exams')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative">
+          📄 آزمون
+          <span id="ptab-exams-dot" class="hidden absolute top-1.5 left-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+        <button id="ptab-grades" onclick="switchParentTab('grades')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative">
+          🔒 کارنامه
+        </button>
+        <button id="ptab-settings" onclick="switchParentTab('settings')" class="py-2.5 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all relative">
+          🔐 رمز
+        </button>
+      </div>
+
+      <!-- PARENT SUB-TAB 1: DAILY LOG -->
+      <div id="parent-sub-daily" class="space-y-4 animate-fade">
+
+        <div id="parent-bulletin-box" class="hidden bg-gradient-to-l from-amber-950/85 via-slate-900 to-slate-900 border border-amber-500/40 rounded-3xl p-4 space-y-2 shadow-lg">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+              <span>📢</span>
+              <span>اطلاعیه کلاسی آقای آهنگر</span>
+            </span>
+            <span id="parent-bulletin-date" class="text-[10px] text-amber-200/80 font-bold">---</span>
+          </div>
+          <p id="parent-bulletin-text" class="text-xs text-slate-100 leading-relaxed font-medium"></p>
+          <div class="flex items-center justify-between pt-1">
+            <span id="parent-bulletin-ack-status" class="text-[11px] font-bold text-slate-400">در انتظار تایید مطالعه</span>
+            <button type="button" id="btn-ack-bulletin" onclick="acknowledgeBulletin()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold active:scale-95 transition-all">
+              ✓ خواندم و متوجه شدم
+            </button>
+          </div>
+        </div>
+
+        <div class="card-dark rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <button onclick="changeParentDate(-1)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 font-bold active:scale-95" title="روز قبل">
+              →
+            </button>
+            <div class="text-center">
+              <div id="parent-selected-date-label" class="text-sm font-extrabold text-white">امروز</div>
+              <div id="parent-selected-date-sub" class="text-xs text-slate-400 mt-0.5">---</div>
+            </div>
+            <button id="btn-next-date" onclick="changeParentDate(1)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 font-bold active:scale-95 disabled:opacity-25" title="روز بعد">
+              ←
+            </button>
+          </div>
+
+          <div id="parent-log-status-banner" class="rounded-2xl px-3.5 py-2.5 text-xs font-bold flex items-center justify-between bg-slate-950/80 border border-slate-800 text-slate-300">
+            <span id="parent-log-status-text">هنوز گزارشی برای این روز ثبت نشده است</span>
+            <span id="parent-total-study-badge" class="bg-teal-500/15 border border-teal-500/30 px-2.5 py-1 rounded-xl text-teal-300 font-extrabold">مطالعه: ۰ دقیقه</span>
+          </div>
+        </div>
+
+        <div class="card-dark rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
+              <span>📚</span>
+              <span>ساعت مطالعه و فعالیت‌های درسی</span>
+            </h2>
+            <span class="text-[11px] text-slate-400">تنظیم ۱۵ دقیقه‌ای</span>
+          </div>
+          <div id="subjects-input-list" class="space-y-2"></div>
+        </div>
+
+        <div class="card-dark rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
+              <span>🕌</span>
+              <span>نمازهای یومیه و بهداشت فردی</span>
+            </h2>
+            <span id="prayers-summary-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700">
+              ۰ از ۳ نماز
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="btn-toggle-prayer-fajr" onclick="toggleDailyHabit('prayer_fajr')" class="p-2.5 rounded-2xl border border-slate-800 bg-slate-950/80 text-center transition-all flex flex-col items-center justify-center gap-1">
+              <span class="text-lg">🌅</span>
+              <div class="text-[11px] font-extrabold text-slate-200 leading-tight">۱. نماز صبح</div>
+              <div id="prayer-fajr-state" class="text-[10px] text-slate-500">ثبت نشده</div>
+            </button>
+
+            <button type="button" id="btn-toggle-prayer-dhuhr" onclick="toggleDailyHabit('prayer_dhuhr_asr')" class="p-2.5 rounded-2xl border border-slate-800 bg-slate-950/80 text-center transition-all flex flex-col items-center justify-center gap-1">
+              <span class="text-lg">☀️</span>
+              <div class="text-[11px] font-extrabold text-slate-200 leading-tight">۲. ظهر و عصر</div>
+              <div id="prayer-dhuhr-state" class="text-[10px] text-slate-500">ثبت نشده</div>
+            </button>
+
+            <button type="button" id="btn-toggle-prayer-maghrib" onclick="toggleDailyHabit('prayer_maghrib_isha')" class="p-2.5 rounded-2xl border border-slate-800 bg-slate-950/80 text-center transition-all flex flex-col items-center justify-center gap-1">
+              <span class="text-lg">🌙</span>
+              <div class="text-[11px] font-extrabold text-slate-200 leading-tight">۳. مغرب و عشا</div>
+              <div id="prayer-maghrib-state" class="text-[10px] text-slate-500">ثبت نشده</div>
+            </button>
+          </div>
+
+          <button type="button" id="btn-toggle-brush" onclick="toggleDailyHabit('brushed_teeth')" class="w-full p-3 rounded-2xl border border-slate-800 bg-slate-950/80 text-right transition-all flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl">🪥</span>
+              <div>
+                <div class="text-xs font-extrabold text-slate-200">مسواک زدن (کل روز)</div>
+                <div id="brush-state-text" class="text-[11px] text-slate-500 mt-0.5">انجام نشده</div>
+              </div>
+            </div>
+            <span id="brush-check-icon" class="text-xs font-bold text-slate-500">⚪</span>
+          </button>
+        </div>
+
+        <div class="card-dark rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
+              <span>📱</span>
+              <span>میزان استفاده از موبایل / تبلت</span>
+            </h2>
+            <span id="mobile-usage-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              ۰ دقیقه (عالی)
+            </span>
+          </div>
+
+          <input id="mobile-mins-slider" type="range" min="0" max="240" step="15" value="0" oninput="onMobileSliderChange(this.value)" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
+
+          <div class="grid grid-cols-5 gap-1.5 pt-1">
+            <button type="button" onclick="setMobileMins(0)" class="py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300">۰ دقیقه</button>
+            <button type="button" onclick="setMobileMins(30)" class="py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300">نیم ساعت</button>
+            <button type="button" onclick="setMobileMins(60)" class="py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300">۱ ساعت</button>
+            <button type="button" onclick="setMobileMins(90)" class="py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300">۱.۵ ساعت</button>
+            <button type="button" onclick="setMobileMins(120)" class="py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300">۲ ساعت</button>
+          </div>
+        </div>
+
+        <div class="card-dark rounded-3xl p-4 space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
+            <span>🏃‍♂️</span>
+            <span>باشگاه ورزشی و کلاس‌های بیرون</span>
+          </h2>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btn-toggle-sports" onclick="toggleActivity('sports')" class="p-3 rounded-2xl border border-slate-800 bg-slate-950/80 text-right transition-all flex items-center justify-between">
+              <div>
+                <div class="text-xs font-extrabold text-slate-200">باشگاه / ورزش</div>
+                <div id="sports-state-text" class="text-[11px] text-slate-500 mt-0.5">انجام نشده</div>
+              </div>
+              <span class="text-xl">⚽</span>
+            </button>
+
+            <button type="button" id="btn-toggle-extraclass" onclick="toggleActivity('extra_class')" class="p-3 rounded-2xl border border-slate-800 bg-slate-950/80 text-right transition-all flex items-center justify-between">
+              <div>
+                <div class="text-xs font-extrabold text-slate-200">کلاس بیرون</div>
+                <div id="extraclass-state-text" class="text-[11px] text-slate-500 mt-0.5">نداشته است</div>
+              </div>
+              <span class="text-xl">🎨</span>
+            </button>
+          </div>
+
+          <div>
+            <input id="parent-extra-note" type="text" maxlength="100" placeholder="یادداشت ولی برای آقای آهنگر (مثلاً: کلاس زبان، تمرین فوتبال...)" class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-teal-950 via-slate-900 to-slate-900 border border-teal-700/50 text-white rounded-3xl p-4 shadow-2xl space-y-3">
+          <div>
+            <h3 class="text-sm font-extrabold flex items-center gap-1.5 text-teal-200">
+              <span>✍️</span>
+              <span>امضا و تایید نهایی ولی</span>
+            </h3>
+            <p class="text-[11px] text-slate-300 mt-0.5">برای ثبت گزارش در کارنامه آقای آهنگر، رمز
