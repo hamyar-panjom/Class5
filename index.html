@@ -268,12 +268,30 @@
       <!-- PARENT SUB-TAB 1: DAILY LOG -->
       <div id="parent-sub-daily" class="space-y-4 animate-fade">
 
-        <!-- Class Bulletin / Circular Banner from Mr. Ahangar -->
+        <!-- School-Wide Principal Bulletin Banner -->
+        <div id="parent-school-bulletin-box" class="hidden bg-gradient-to-l from-indigo-950/90 via-slate-900 to-slate-900 border border-indigo-400/50 rounded-3xl p-4 space-y-2 shadow-xl">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-indigo-300 flex items-center gap-1.5 min-w-0">
+              <span>🏫</span>
+              <span id="parent-school-bulletin-title" class="truncate">اطلاعیه سراسری مدیریت مدرسه</span>
+            </span>
+            <span id="parent-school-bulletin-date" class="text-[10px] text-indigo-200/80 font-bold shrink-0">---</span>
+          </div>
+          <p id="parent-school-bulletin-text" class="text-xs text-slate-100 leading-relaxed font-medium"></p>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span id="parent-school-bulletin-ack-status" class="text-[11px] font-bold text-slate-400">در انتظار تایید مطالعه</span>
+            <button type="button" id="btn-ack-school-bulletin" onclick="acknowledgeSchoolBulletin()" class="px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-extrabold active:scale-95 transition-all shrink-0">
+              ✓ خواندم و متوجه شدم
+            </button>
+          </div>
+        </div>
+
+        <!-- Class Bulletin / Circular Banner from Teacher -->
         <div id="parent-bulletin-box" class="hidden bg-gradient-to-l from-amber-950/85 via-slate-900 to-slate-900 border border-amber-500/40 rounded-3xl p-4 space-y-2 shadow-lg">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
               <span>📢</span>
-              <span>اطلاعیه کلاسی آقای آهنگر</span>
+              <span id="parent-bulletin-title">اطلاعیه کلاسی</span>
             </span>
             <span id="parent-bulletin-date" class="text-[10px] text-amber-200/80 font-bold">---</span>
           </div>
@@ -306,6 +324,9 @@
             <span id="parent-log-status-text">هنوز گزارشی برای این روز ثبت نشده است</span>
             <span id="parent-total-study-badge" class="bg-teal-500/15 border border-teal-500/30 px-2.5 py-1 rounded-xl text-teal-300 font-extrabold">مطالعه: ۰ دقیقه</span>
           </div>
+
+          <!-- Morning Attendance Status Pill (Shown when teacher submitted roll call) -->
+          <div id="parent-attendance-badge" class="hidden rounded-2xl px-3.5 py-2 text-[11px] font-extrabold flex items-center justify-between border"></div>
         </div>
 
         <!-- Subjects Study Input (10 Custom Subjects) -->
@@ -785,6 +806,37 @@
           <button id="btn-teacher-next-date" onclick="changeTeacherDate(1)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center font-bold text-slate-200 disabled:opacity-25">←</button>
         </div>
 
+        <!-- Morning Attendance Roll-Call Card (Synced with Principal Dashboard) -->
+        <div id="teacher-attendance-card" class="card-dark rounded-3xl p-4 space-y-3 border-amber-500/35">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-1.5">
+                <span>📋</span>
+                <span>حضور و غیاب صبحگاهی کلاس</span>
+              </div>
+              <div id="teacher-att-summary-pill" class="text-[11px] font-bold text-amber-300 mt-0.5 truncate">⏳ هنوز برای این روز ثبت نشده است</div>
+            </div>
+            <button type="button" id="btn-toggle-teacher-att" onclick="toggleTeacherAttendanceBox()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shrink-0 active:scale-95 transition-all">
+              ثبت حضوروغیاب
+            </button>
+          </div>
+
+          <div id="teacher-attendance-box" class="hidden pt-3 border-t border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span class="text-slate-400">پیش‌فرض همه «حاضر» هستند؛ فقط غایب‌ها را لمس کنید:</span>
+              <button type="button" onclick="markAllTeacherAttendancePresent()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold shrink-0">
+                همه حاضر ✅
+              </button>
+            </div>
+            <div id="teacher-attendance-list" class="space-y-1.5 max-h-80 overflow-y-auto pl-1">
+              <!-- Rendered by JS -->
+            </div>
+            <button type="button" onclick="saveTeacherAttendance()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black shadow-lg active:scale-98 transition-all">
+              💾 ثبت حضوروغیاب و ارسال غایب‌ها به پنل مدیر
+            </button>
+          </div>
+        </div>
+
         <!-- Smart Early-Warning & Action-Research Analytics -->
         <div class="card-dark rounded-3xl p-4 space-y-3 border-teal-500/30">
           <div class="flex items-center justify-between gap-2">
@@ -1215,6 +1267,75 @@
           <div class="card-dark rounded-2xl p-3 text-center">
             <div id="pr-stat-today-logs" class="text-xl font-black text-emerald-400">۰</div>
             <div class="text-[11px] font-bold text-slate-300 mt-0.5">گزارش امروز</div>
+          </div>
+        </div>
+
+        <!-- School-Wide Morning Attendance & Absentees Dashboard -->
+        <div class="card-dark rounded-3xl p-4 space-y-3 border-rose-500/35">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                <span>🚨</span>
+                <span>حضور و غیاب صبحگاهی کل مدرسه</span>
+              </h3>
+              <p id="pr-att-date-label" class="text-[11px] text-slate-400 mt-0.5">امروز</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="changePrincipalAttDate(-1)" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs active:scale-90" title="روز قبل">→</button>
+              <button type="button" id="btn-pr-att-next" onclick="changePrincipalAttDate(1)" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs active:scale-90 disabled:opacity-25" title="روز بعد">←</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5">
+            <div class="bg-rose-950/60 border border-rose-700/50 rounded-2xl p-2 text-center">
+              <div id="pr-att-absent" class="text-base font-black text-rose-400">۰</div>
+              <div class="text-[10px] font-bold text-rose-200">❌ غایب</div>
+            </div>
+            <div class="bg-amber-950/60 border border-amber-700/50 rounded-2xl p-2 text-center">
+              <div id="pr-att-late" class="text-base font-black text-amber-400">۰</div>
+              <div class="text-[10px] font-bold text-amber-200">⏰ تأخیر</div>
+            </div>
+            <div class="bg-indigo-950/60 border border-indigo-700/50 rounded-2xl p-2 text-center">
+              <div id="pr-att-excused" class="text-base font-black text-indigo-300">۰</div>
+              <div class="text-[10px] font-bold text-indigo-200">📝 موجه</div>
+            </div>
+            <div class="bg-emerald-950/60 border border-emerald-700/50 rounded-2xl p-2 text-center">
+              <div id="pr-att-classes-done" class="text-base font-black text-emerald-400">۰/۰</div>
+              <div class="text-[10px] font-bold text-emerald-200">کلاس ثبت‌شده</div>
+            </div>
+          </div>
+
+          <div id="pr-att-pending-classes" class="hidden text-[11px] text-amber-200 bg-amber-950/40 border border-amber-700/40 rounded-2xl px-3 py-2 leading-relaxed"></div>
+
+          <div id="principal-absent-list" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- School-Wide Principal Bulletin Publisher -->
+        <div class="card-dark rounded-3xl p-4 space-y-3 border-indigo-500/35">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+              <span>📢</span>
+              <span>اطلاعیه سراسری مدیریت (همه کلاس‌ها)</span>
+            </h3>
+            <span id="pr-school-bulletin-ack-badge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shrink-0">بدون اطلاعیه</span>
+          </div>
+
+          <div id="pr-school-bulletin-current" class="hidden bg-indigo-950/45 border border-indigo-500/35 rounded-2xl p-3 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold text-indigo-300">اطلاعیه فعال فعلی:</span>
+              <button type="button" onclick="deleteSchoolBulletin()" class="text-[10px] font-bold text-rose-400 hover:text-rose-300">🗑️ حذف اطلاعیه</button>
+            </div>
+            <p id="pr-school-bulletin-current-text" class="text-slate-100 leading-relaxed"></p>
+            <div id="pr-school-bulletin-current-date" class="text-[10px] text-indigo-200/70"></div>
+          </div>
+
+          <div class="space-y-2">
+            <textarea id="pr-school-bulletin-input" rows="2" maxlength="400" placeholder="متن اطلاعیه برای همه خانواده‌های مدرسه (مثلاً: تعطیلی فردا، ساعت برگزاری امتحانات، جلسه عمومی انجمن اولیا)..." class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
+            <button type="button" onclick="publishSchoolBulletin()" class="w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs active:scale-98 transition-all shadow-lg">
+              📣 انتشار برای تمام خانواده‌های مدرسه
+            </button>
           </div>
         </div>
 
@@ -1908,6 +2029,17 @@
     let assignSelectedIds = new Set();
     let assignFilterMode = 'all';
 
+    let schoolBulletinTablesReady = true;
+    let schoolBulletin = null;
+    let schoolBulletinAcks = [];
+
+    let attendanceTablesReady = true;
+    let allAttendanceRaw = [];
+    let teacherAttendanceDraft = {};
+    let teacherAttendanceDraftDate = null;
+    let teacherAttendanceBoxOpen = false;
+    let principalAttDateOffset = 0;
+
     let students = [];
     let dailyLogs = [];
     let exams = [];
@@ -2394,7 +2526,10 @@
       populateParentSchoolClassSelectors();
       populateParentStudentDropdown();
       await loadBulletinAndMessagesData();
+      await loadSchoolBulletinAndAttendanceData();
       renderParentBulletinUI();
+      renderParentSchoolBulletinUI();
+      renderParentAttendanceBadge();
       renderOnlineClassUI();
 
       if (isTeacherUnlocked) {
@@ -2907,6 +3042,7 @@
       loadParentFormForCurrentSelection();
       loadStudentMessagesForParent();
       renderParentBulletinUI();
+      renderParentSchoolBulletinUI();
     }
 
     function changeParentDate(delta) {
@@ -3022,6 +3158,7 @@
       }
 
       updateParentFormUI();
+      renderParentAttendanceBadge();
     }
 
     function updateParentFormUI() {
@@ -4347,6 +4484,7 @@
       document.getElementById('teacher-date-label').textContent = dateInfo.relativeLabel;
       document.getElementById('teacher-date-sub').textContent = dateInfo.jalaliFormatted;
       document.getElementById('btn-teacher-next-date').disabled = (teacherDateOffset >= 0);
+      renderTeacherAttendanceUI();
 
       let approvedCount = 0;
       let pendingCount = 0;
@@ -5865,6 +6003,8 @@
       }
 
       box.classList.remove('hidden');
+      const bTitleEl = document.getElementById('parent-bulletin-title');
+      if (bTitleEl) bTitleEl.textContent = `اطلاعیه کلاسی ${getActiveTeacherLabel()}`;
       document.getElementById('parent-bulletin-text').textContent = classBulletin.message;
       document.getElementById('parent-bulletin-date').textContent = formatIsoDateTimeJalali(classBulletin.updated_at);
 
@@ -7322,7 +7462,10 @@
       updateParentPrivateAreasUI();
       loadParentFormForCurrentSelection();
       await loadBulletinAndMessagesData();
+      await loadSchoolBulletinAndAttendanceData();
       renderParentBulletinUI();
+      renderParentSchoolBulletinUI();
+      renderParentAttendanceBadge();
       renderOnlineClassUI();
     }
 
@@ -7339,6 +7482,8 @@
       loadParentFormForCurrentSelection();
       await loadBulletinAndMessagesData();
       renderParentBulletinUI();
+      renderParentSchoolBulletinUI();
+      renderParentAttendanceBadge();
       renderOnlineClassUI();
     }
 
@@ -7441,9 +7586,11 @@
                   </button>
                 </div>
                 <div class="flex items-center flex-wrap gap-1.5 text-[10px]">
+                  ${getPrincipalClassAttendanceBadgeHtml(t.id, cStIds)}
                   <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">📝 گزارش امروز: ${toPersianDigits(cTodayLogs)}/${toPersianDigits(cStudents.length)} (${toPersianDigits(pct)}٪)</span>
                   <span class="px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-bold">📚 تکالیف: ${toPersianDigits(cHws)}</span>
                   <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">📄 آزمون‌ها: ${toPersianDigits(cExams)}</span>
+                  ${getPrincipalClassBulletinAckBadgeHtml(cStIds, cStudents.length)}
                 </div>
               </div>
             `;
@@ -7497,6 +7644,8 @@
       if (sNameInp && document.activeElement !== sNameInp) sNameInp.value = school.name || '';
       if (pNameInp && document.activeElement !== pNameInp) pNameInp.value = school.principal_name || '';
 
+      renderPrincipalAttendanceDashboard();
+      renderPrincipalSchoolBulletinCard();
       renderPrincipalStudentsDirectory();
     }
 
@@ -8129,6 +8278,546 @@
       } finally {
         setLoading(false);
       }
+    }
+
+
+    // ==================== SCHOOL-WIDE PRINCIPAL BULLETIN & MORNING ATTENDANCE ====================
+    async function loadSchoolBulletinAndAttendanceData() {
+      const targetSchoolId = (loggedInStaff && loggedInStaff.role === 'principal' && loggedInStaff.school)
+        ? loggedInStaff.school.id
+        : (activeSchoolId || 1);
+
+      // 1. Load school-wide bulletin & acks
+      try {
+        const { data: sbRows, error: sbErr } = await sb
+          .from('school_bulletins')
+          .select('*')
+          .eq('school_id', targetSchoolId)
+          .order('updated_at', { ascending: false })
+          .limit(1);
+
+        if (sbErr) {
+          schoolBulletinTablesReady = false;
+          schoolBulletin = null;
+          schoolBulletinAcks = [];
+        } else {
+          schoolBulletinTablesReady = true;
+          schoolBulletin = (sbRows && sbRows.length > 0) ? sbRows[0] : null;
+          if (schoolBulletin) {
+            const { data: ackRows } = await sb
+              .from('school_bulletin_acks')
+              .select('*')
+              .eq('bulletin_id', schoolBulletin.id);
+            schoolBulletinAcks = ackRows || [];
+          } else {
+            schoolBulletinAcks = [];
+          }
+        }
+      } catch (_) {
+        schoolBulletinTablesReady = false;
+        schoolBulletin = null;
+        schoolBulletinAcks = [];
+      }
+
+      // 2. Load attendance records for last 30 days
+      try {
+        const sinceIso = getDateInfoByOffset(-30).iso;
+        let attQuery = sb
+          .from('attendance_records')
+          .select('*')
+          .gte('att_date', sinceIso)
+          .order('att_date', { ascending: false });
+        if (schoolsTablesReady && targetSchoolId) {
+          attQuery = attQuery.eq('school_id', targetSchoolId);
+        }
+        const { data: attRows, error: attErr } = await attQuery;
+        if (attErr) {
+          attendanceTablesReady = false;
+          allAttendanceRaw = [];
+        } else {
+          attendanceTablesReady = true;
+          allAttendanceRaw = attRows || [];
+        }
+      } catch (_) {
+        attendanceTablesReady = false;
+        allAttendanceRaw = [];
+      }
+    }
+
+    // --- Parent: School-Wide Bulletin UI & Ack ---
+    function renderParentSchoolBulletinUI() {
+      const box = document.getElementById('parent-school-bulletin-box');
+      const st = getSelectedParentStudent();
+      if (!box) return;
+
+      if (!schoolBulletinTablesReady || !schoolBulletin || !schoolBulletin.message) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const scObj = getActiveSchoolObj();
+      box.classList.remove('hidden');
+      const titleEl = document.getElementById('parent-school-bulletin-title');
+      if (titleEl) {
+        titleEl.textContent = scObj ? `اطلاعیه مدیریت ${scObj.name}` : 'اطلاعیه سراسری مدیریت مدرسه';
+      }
+      document.getElementById('parent-school-bulletin-text').textContent = schoolBulletin.message;
+      document.getElementById('parent-school-bulletin-date').textContent = formatIsoDateTimeJalali(schoolBulletin.updated_at);
+
+      const ackStatusEl = document.getElementById('parent-school-bulletin-ack-status');
+      const ackBtn = document.getElementById('btn-ack-school-bulletin');
+      const hasAcked = st && schoolBulletinAcks.some(a => Number(a.student_id) === Number(st.id));
+
+      if (hasAcked) {
+        ackStatusEl.textContent = '✅ مطالعه اطلاعیه مدرسه توسط خانواده تایید شد';
+        ackStatusEl.className = 'text-[11px] font-extrabold text-emerald-300';
+        ackBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-950/80 text-emerald-300 border border-emerald-700/50 text-[11px] font-bold shrink-0';
+        ackBtn.textContent = '✓ تایید شده';
+      } else {
+        ackStatusEl.textContent = '⏳ در انتظار تایید مطالعه توسط ولی';
+        ackStatusEl.className = 'text-[11px] font-bold text-indigo-300';
+        ackBtn.className = 'px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-extrabold active:scale-95 transition-all shrink-0';
+        ackBtn.textContent = '✓ خواندم و متوجه شدم';
+      }
+    }
+
+    async function acknowledgeSchoolBulletin() {
+      const st = getSelectedParentStudent();
+      if (!st || !schoolBulletin) return;
+
+      setLoading(true, 'در حال ثبت تایید مطالعه اطلاعیه مدرسه...');
+      try {
+        const { data, error } = await sb
+          .from('school_bulletin_acks')
+          .upsert({
+            bulletin_id: schoolBulletin.id,
+            student_id: st.id,
+            acked_at: new Date().toISOString()
+          }, { onConflict: 'bulletin_id,student_id' })
+          .select()
+          .single();
+        if (error) throw error;
+
+        const idx = schoolBulletinAcks.findIndex(a => Number(a.student_id) === Number(st.id));
+        if (idx >= 0) schoolBulletinAcks[idx] = data;
+        else schoolBulletinAcks.push(data);
+
+        renderParentSchoolBulletinUI();
+        showToast('ممنون! تایید مطالعه اطلاعیه مدیریت ثبت شد');
+      } catch (err) {
+        showToast('خطا در ثبت تایید: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // --- Principal: Publish & Delete School-Wide Bulletin ---
+    function renderPrincipalSchoolBulletinCard() {
+      const school = (loggedInStaff && loggedInStaff.school) || getActiveSchoolObj();
+      const badgeEl = document.getElementById('pr-school-bulletin-ack-badge');
+      const curBox = document.getElementById('pr-school-bulletin-current');
+      const curText = document.getElementById('pr-school-bulletin-current-text');
+      const curDate = document.getElementById('pr-school-bulletin-current-date');
+      if (!school || !badgeEl || !curBox) return;
+
+      if (!schoolBulletinTablesReady) {
+        badgeEl.textContent = 'نیاز به اجرای SQL';
+        curBox.classList.add('hidden');
+        return;
+      }
+
+      const sStudents = getPrincipalSchoolStudents(school.id);
+      const stIdSet = new Set(sStudents.map(s => Number(s.id)));
+
+      if (schoolBulletin && schoolBulletin.message && Number(schoolBulletin.school_id) === Number(school.id)) {
+        const validAcks = schoolBulletinAcks.filter(a => stIdSet.has(Number(a.student_id))).length;
+        const pct = sStudents.length > 0 ? Math.round((validAcks / sStudents.length) * 100) : 0;
+        badgeEl.textContent = `تایید: ${toPersianDigits(validAcks)}/${toPersianDigits(sStudents.length)} (${toPersianDigits(pct)}٪)`;
+        curBox.classList.remove('hidden');
+        if (curText) curText.textContent = schoolBulletin.message;
+        if (curDate) curDate.textContent = `زمان انتشار: ${formatIsoDateTimeJalali(schoolBulletin.updated_at)}`;
+      } else {
+        badgeEl.textContent = 'بدون اطلاعیه فعال';
+        curBox.classList.add('hidden');
+      }
+    }
+
+    function getPrincipalClassBulletinAckBadgeHtml(cStIds, totalInClass) {
+      if (!schoolBulletinTablesReady || !schoolBulletin || !schoolBulletin.message || totalInClass === 0) return '';
+      const acked = schoolBulletinAcks.filter(a => cStIds.has(Number(a.student_id))).length;
+      return `<span class="px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold">📢 تایید اطلاعیه: ${toPersianDigits(acked)}/${toPersianDigits(totalInClass)}</span>`;
+    }
+
+    async function publishSchoolBulletin() {
+      const school = (loggedInStaff && loggedInStaff.school) || getActiveSchoolObj();
+      const inp = document.getElementById('pr-school-bulletin-input');
+      if (!school || !inp) return;
+      if (!schoolBulletinTablesReady) {
+        showToast('ابتدا کد SQL اطلاعیه مدرسه و حضوروغیاب را در Supabase اجرا کنید', 'error');
+        return;
+      }
+
+      const msg = inp.value.trim();
+      if (!msg) {
+        showToast('متن اطلاعیه سراسری را وارد کنید', 'error');
+        inp.focus();
+        return;
+      }
+
+      setLoading(true, 'در حال انتشار اطلاعیه برای تمام خانواده‌های مدرسه...');
+      try {
+        if (schoolBulletin && Number(schoolBulletin.school_id) === Number(school.id)) {
+          const { data, error } = await sb
+            .from('school_bulletins')
+            .update({ message: msg, updated_at: new Date().toISOString() })
+            .eq('id', schoolBulletin.id)
+            .select()
+            .single();
+          if (error) throw error;
+          schoolBulletin = data;
+          await sb.from('school_bulletin_acks').delete().eq('bulletin_id', schoolBulletin.id);
+          schoolBulletinAcks = [];
+        } else {
+          const { data, error } = await sb
+            .from('school_bulletins')
+            .insert({ school_id: school.id, message: msg })
+            .select()
+            .single();
+          if (error) throw error;
+          schoolBulletin = data;
+          schoolBulletinAcks = [];
+        }
+
+        inp.value = '';
+        renderPrincipalPanel();
+        renderParentSchoolBulletinUI();
+        showToast('📣 اطلاعیه سراسری برای همه خانواده‌های مدرسه منتشر شد!');
+      } catch (err) {
+        showToast('خطا در انتشار اطلاعیه: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function deleteSchoolBulletin() {
+      if (!schoolBulletin || !confirm('اطلاعیه سراسری مدرسه از پنل خانواده‌ها حذف شود؟')) return;
+      setLoading(true, 'در حال حذف اطلاعیه مدرسه...');
+      try {
+        const { error } = await sb.from('school_bulletins').delete().eq('id', schoolBulletin.id);
+        if (error) throw error;
+        schoolBulletin = null;
+        schoolBulletinAcks = [];
+        renderPrincipalPanel();
+        renderParentSchoolBulletinUI();
+        showToast('اطلاعیه سراسری حذف شد', 'info');
+      } catch (err) {
+        showToast('خطا در حذف اطلاعیه: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // --- Parent: Attendance Status Badge for Selected Date ---
+    function renderParentAttendanceBadge() {
+      const el = document.getElementById('parent-attendance-badge');
+      const st = getSelectedParentStudent();
+      if (!el) return;
+      if (!attendanceTablesReady || !st) {
+        el.classList.add('hidden');
+        return;
+      }
+
+      const dateIso = getDateInfoByOffset(parentDateOffset).iso;
+      const rec = allAttendanceRaw.find(a => Number(a.student_id) === Number(st.id) && a.att_date === dateIso);
+      if (!rec) {
+        el.classList.add('hidden');
+        return;
+      }
+
+      el.classList.remove('hidden');
+      const cfg = {
+        present: { cls: 'bg-emerald-950/60 border-emerald-700/50 text-emerald-300', label: '✅ حضور در کلاس امروز ثبت شده است' },
+        absent: { cls: 'bg-rose-950/70 border-rose-600/60 text-rose-200', label: '❌ غیبت در کلاس امروز ثبت شده است' },
+        late: { cls: 'bg-amber-950/70 border-amber-600/60 text-amber-200', label: '⏰ تأخیر در ورود به کلاس ثبت شده است' },
+        excused: { cls: 'bg-indigo-950/70 border-indigo-600/60 text-indigo-200', label: '📝 غیبت موجه برای امروز ثبت شده است' }
+      }[rec.status] || { cls: 'bg-slate-900 border-slate-700 text-slate-300', label: 'وضعیت حضور ثبت شده' };
+
+      el.className = `rounded-2xl px-3.5 py-2 text-[11px] font-extrabold flex items-center justify-between border ${cfg.cls}`;
+      el.innerHTML = `<span>${cfg.label}</span><span class="text-[10px] opacity-80">حضور و غیاب صبحگاهی</span>`;
+    }
+
+    // --- Teacher: Fast 1-Tap Morning Attendance Roll Call ---
+    function toggleTeacherAttendanceBox() {
+      teacherAttendanceBoxOpen = !teacherAttendanceBoxOpen;
+      const box = document.getElementById('teacher-attendance-box');
+      const btn = document.getElementById('btn-toggle-teacher-att');
+      if (box) box.classList.toggle('hidden', !teacherAttendanceBoxOpen);
+      if (btn) btn.textContent = teacherAttendanceBoxOpen ? 'بستن لیست ▲' : 'ثبت حضوروغیاب';
+      if (teacherAttendanceBoxOpen) renderTeacherAttendanceUI(true);
+    }
+
+    function syncTeacherAttendanceDraftForDate(dateIso) {
+      const nextDraft = {};
+      students.forEach(st => {
+        const existing = allAttendanceRaw.find(a => Number(a.student_id) === Number(st.id) && a.att_date === dateIso);
+        nextDraft[st.id] = existing ? existing.status : 'present';
+      });
+      teacherAttendanceDraft = nextDraft;
+    }
+
+    function setTeacherStudentAttendance(studentId, status) {
+      teacherAttendanceDraft[studentId] = status;
+      renderTeacherAttendanceListOnly();
+    }
+
+    function markAllTeacherAttendancePresent() {
+      students.forEach(st => { teacherAttendanceDraft[st.id] = 'present'; });
+      renderTeacherAttendanceListOnly();
+    }
+
+    function renderTeacherAttendanceUI(forceResync = false) {
+      const pill = document.getElementById('teacher-att-summary-pill');
+      const btn = document.getElementById('btn-toggle-teacher-att');
+      if (!pill) return;
+
+      const dateIso = getDateInfoByOffset(teacherDateOffset).iso;
+      const stIds = new Set(students.map(s => Number(s.id)));
+      const savedToday = allAttendanceRaw.filter(a => a.att_date === dateIso && stIds.has(Number(a.student_id)));
+
+      if (!attendanceTablesReady) {
+        pill.textContent = '⚠️ برای فعال‌سازی، کد SQL جدید را در Supabase اجرا کنید';
+        pill.className = 'text-[10px] font-bold text-amber-300 mt-0.5';
+      } else if (savedToday.length === 0) {
+        pill.textContent = '⏳ هنوز برای این روز ثبت نشده است';
+        pill.className = 'text-[11px] font-bold text-amber-300 mt-0.5';
+        if (btn && !teacherAttendanceBoxOpen) btn.textContent = 'ثبت حضوروغیاب';
+      } else {
+        const pCnt = savedToday.filter(a => a.status === 'present').length;
+        const aCnt = savedToday.filter(a => a.status === 'absent').length;
+        const lCnt = savedToday.filter(a => a.status === 'late').length;
+        const eCnt = savedToday.filter(a => a.status === 'excused').length;
+        const parts = [`حاضر: ${toPersianDigits(pCnt)}`];
+        if (aCnt > 0) parts.push(`غایب: ${toPersianDigits(aCnt)}`);
+        if (lCnt > 0) parts.push(`تأخیر: ${toPersianDigits(lCnt)}`);
+        if (eCnt > 0) parts.push(`موجه: ${toPersianDigits(eCnt)}`);
+        pill.textContent = `✅ ثبت شد • ${parts.join(' | ')}`;
+        pill.className = aCnt > 0 ? 'text-[11px] font-extrabold text-rose-300 mt-0.5' : 'text-[11px] font-extrabold text-emerald-300 mt-0.5';
+        if (btn && !teacherAttendanceBoxOpen) btn.textContent = 'ویرایش';
+      }
+
+      if (forceResync || teacherAttendanceDraftDate !== dateIso || students.some(s => !teacherAttendanceDraft[s.id])) {
+        syncTeacherAttendanceDraftForDate(dateIso);
+        teacherAttendanceDraftDate = dateIso;
+      }
+      renderTeacherAttendanceListOnly();
+    }
+
+    function renderTeacherAttendanceListOnly() {
+      const listEl = document.getElementById('teacher-attendance-list');
+      if (!listEl) return;
+      if (students.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-4 text-xs text-slate-500">دانش‌آموزی برای این کلاس ثبت نشده است.</div>`;
+        return;
+      }
+
+      const opts = [
+        { key: 'present', label: 'حاضر', activeCls: 'bg-emerald-600 text-white border-emerald-400/50' },
+        { key: 'absent', label: 'غایب', activeCls: 'bg-rose-600 text-white border-rose-400/50' },
+        { key: 'late', label: 'تأخیر', activeCls: 'bg-amber-500 text-slate-950 border-amber-300/60' },
+        { key: 'excused', label: 'موجه', activeCls: 'bg-indigo-600 text-white border-indigo-400/50' }
+      ];
+
+      listEl.innerHTML = students.map((st, idx) => {
+        const cur = teacherAttendanceDraft[st.id] || 'present';
+        const stName = st.name.startsWith('Student ')
+          ? `دانش‌آموز ${toPersianDigits(idx + 1)}`
+          : `${toPersianDigits(idx + 1)}. ${st.name}`;
+        const rowBorder = cur === 'absent' ? 'border-rose-600/60 bg-rose-950/30'
+          : cur === 'late' ? 'border-amber-600/60 bg-amber-950/25'
+          : cur === 'excused' ? 'border-indigo-600/60 bg-indigo-950/25'
+          : 'border-slate-800 bg-slate-950/85';
+
+        return `
+          <div class="rounded-2xl border ${rowBorder} px-2.5 py-2 flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-100 truncate min-w-0">${escapeHtml(stName)}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              ${opts.map(o => `
+                <button type="button" onclick="setTeacherStudentAttendance(${st.id}, '${o.key}')" class="px-2 py-1 rounded-lg text-[10px] border transition-all active:scale-90 ${cur === o.key ? 'font-black ' + o.activeCls : 'font-bold bg-slate-900 text-slate-400 border-slate-800'}">
+                  ${o.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveTeacherAttendance() {
+      if (!attendanceTablesReady) {
+        showToast('ابتدا کد SQL حضوروغیاب را در Supabase اجرا کنید', 'error');
+        return;
+      }
+      if (students.length === 0) return;
+
+      const dateIso = getDateInfoByOffset(teacherDateOffset).iso;
+      const nowIso = new Date().toISOString();
+      const sId = activeSchoolId || 1;
+      const tId = activeTeacherId || 1;
+
+      const rows = students.map(st => ({
+        school_id: st.school_id || sId,
+        teacher_id: st.teacher_id || tId,
+        student_id: st.id,
+        att_date: dateIso,
+        status: teacherAttendanceDraft[st.id] || 'present',
+        updated_at: nowIso
+      }));
+
+      setLoading(true, 'در حال ثبت حضوروغیاب صبحگاهی و ارسال به پنل مدیر...');
+      try {
+        const { error } = await sb
+          .from('attendance_records')
+          .upsert(rows, { onConflict: 'student_id,att_date' });
+        if (error) throw error;
+
+        await loadSchoolBulletinAndAttendanceData();
+        teacherAttendanceBoxOpen = false;
+        const box = document.getElementById('teacher-attendance-box');
+        if (box) box.classList.add('hidden');
+        renderTeacherAttendanceUI(true);
+        renderParentAttendanceBadge();
+
+        const absCount = rows.filter(r => r.status === 'absent').length;
+        const lateCount = rows.filter(r => r.status === 'late').length;
+        showToast(
+          absCount > 0 || lateCount > 0
+            ? `✅ حضوروغیاب ثبت شد (${toPersianDigits(absCount)} غایب، ${toPersianDigits(lateCount)} تأخیر — قابل مشاهده در پنل مدیر)`
+            : '✅ حضور همه دانش‌آموزان کلاس ثبت شد!'
+        );
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در ثبت حضوروغیاب: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // --- Principal: School-Wide Morning Attendance & Absentees Dashboard ---
+    function changePrincipalAttDate(delta) {
+      if (principalAttDateOffset + delta > 0) return;
+      principalAttDateOffset += delta;
+      renderPrincipalAttendanceDashboard();
+    }
+
+    function getPrincipalClassAttendanceBadgeHtml(teacherId, cStIds) {
+      if (!attendanceTablesReady || cStIds.size === 0) return '';
+      const todayIso = getDateInfoByOffset(0).iso;
+      const recs = allAttendanceRaw.filter(a => a.att_date === todayIso && cStIds.has(Number(a.student_id)));
+      if (recs.length === 0) {
+        return `<span class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400 border border-slate-700 font-bold">⏳ حضوروغیاب: ثبت نشده</span>`;
+      }
+      const absCnt = recs.filter(r => r.status === 'absent').length;
+      const lateCnt = recs.filter(r => r.status === 'late').length;
+      if (absCnt > 0) {
+        return `<span class="px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/35 font-extrabold">📋 حضوروغیاب: ${toPersianDigits(absCnt)} غایب${lateCnt > 0 ? `، ${toPersianDigits(lateCnt)} تأخیر` : ''}</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-lg bg-teal-500/15 text-teal-300 border border-teal-500/30 font-extrabold">📋 حضوروغیاب: همه حاضر${lateCnt > 0 ? ` (${toPersianDigits(lateCnt)} تأخیر)` : ''}</span>`;
+    }
+
+    function renderPrincipalAttendanceDashboard() {
+      const school = (loggedInStaff && loggedInStaff.school) || getActiveSchoolObj();
+      const listEl = document.getElementById('principal-absent-list');
+      const dateLbl = document.getElementById('pr-att-date-label');
+      const nextBtn = document.getElementById('btn-pr-att-next');
+      const pendEl = document.getElementById('pr-att-pending-classes');
+      if (!school || !listEl) return;
+
+      const dateInfo = getDateInfoByOffset(principalAttDateOffset);
+      if (dateLbl) dateLbl.textContent = `${dateInfo.relativeLabel} • ${dateInfo.jalaliFormatted}`;
+      if (nextBtn) nextBtn.disabled = principalAttDateOffset >= 0;
+
+      if (!attendanceTablesReady) {
+        listEl.innerHTML = `<div class="bg-amber-950/50 border border-amber-700/40 rounded-2xl p-3 text-center text-[11px] text-amber-200">برای فعال‌سازی حضوروغیاب صبحگاهی، کد SQL جدید را در Supabase اجرا کنید.</div>`;
+        return;
+      }
+
+      const sStudents = getPrincipalSchoolStudents(school.id);
+      const sTeachers = getPrincipalSchoolTeachers(school.id);
+      const stMap = new Map(sStudents.map(s => [Number(s.id), s]));
+      const tMap = new Map(sTeachers.map(t => [Number(t.id), t]));
+
+      const dayRecs = allAttendanceRaw.filter(a => a.att_date === dateInfo.iso && stMap.has(Number(a.student_id)));
+      const absRecs = dayRecs.filter(a => a.status === 'absent');
+      const lateRecs = dayRecs.filter(a => a.status === 'late');
+      const excRecs = dayRecs.filter(a => a.status === 'excused');
+
+      // Which classes submitted roll call today?
+      const classesWithStudents = sTeachers.filter(t => sStudents.some(st => Number(st.teacher_id) === Number(t.id)));
+      const submittedTeacherIds = new Set();
+      classesWithStudents.forEach(t => {
+        const hasRec = dayRecs.some(r => {
+          const st = stMap.get(Number(r.student_id));
+          return st && Number(st.teacher_id) === Number(t.id);
+        });
+        if (hasRec) submittedTeacherIds.add(Number(t.id));
+      });
+      const pendingClasses = classesWithStudents.filter(t => !submittedTeacherIds.has(Number(t.id)));
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('pr-att-absent', toPersianDigits(absRecs.length));
+      setTxt('pr-att-late', toPersianDigits(lateRecs.length));
+      setTxt('pr-att-excused', toPersianDigits(excRecs.length));
+      setTxt('pr-att-classes-done', `${toPersianDigits(submittedTeacherIds.size)}/${toPersianDigits(classesWithStudents.length)}`);
+
+      if (pendEl) {
+        if (pendingClasses.length > 0) {
+          pendEl.classList.remove('hidden');
+          pendEl.innerHTML = `⏳ <strong>کلاس‌های منتظر ثبت حضوروغیاب:</strong> ${pendingClasses.map(t => escapeHtml(t.class_name || t.name)).join('، ')}`;
+        } else {
+          pendEl.classList.add('hidden');
+        }
+      }
+
+      const alertRecs = [...absRecs, ...lateRecs, ...excRecs];
+      if (dayRecs.length === 0) {
+        listEl.innerHTML = `<div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 text-center text-xs text-slate-400">هنوز هیچ معلمی حضوروغیاب این روز را ثبت نکرده است.</div>`;
+        return;
+      }
+      if (alertRecs.length === 0) {
+        listEl.innerHTML = `<div class="bg-emerald-950/45 border border-emerald-700/40 rounded-2xl p-3.5 text-center text-xs font-extrabold text-emerald-300">🎉 در کلاس‌های ثبت‌شده، هیچ غایب یا تأخیری وجود ندارد!</div>`;
+        return;
+      }
+
+      listEl.innerHTML = alertRecs.map(r => {
+        const st = stMap.get(Number(r.student_id));
+        const t = st && st.teacher_id ? tMap.get(Number(st.teacher_id)) : null;
+        const stName = st ? getStudentDisplayName(st) : `دانش‌آموز ${toPersianDigits(r.student_id)}`;
+        const classLabel = t ? `${t.class_name || t.grade_level || ''} (${t.name})` : 'بدون کلاس';
+        const phone = st && st.parent_phone ? normalizePhone(st.parent_phone) : '';
+
+        const pill = r.status === 'absent'
+          ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-rose-500/20 text-rose-300 border border-rose-500/40">❌ غایب</span>'
+          : r.status === 'late'
+          ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40">⏰ تأخیر</span>'
+          : '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">📝 موجه</span>';
+
+        return `
+          <div class="bg-slate-950 border ${r.status === 'absent' ? 'border-rose-700/50' : 'border-slate-800'} rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-extrabold text-white truncate">${escapeHtml(stName)}</span>
+                ${pill}
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5 truncate">📚 ${escapeHtml(classLabel)}</div>
+            </div>
+            ${phone ? `
+              <a href="tel:${escapeHtml(phone)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold shrink-0 active:scale-95">
+                📞 تماس ولی
+              </a>
+            ` : `<span class="text-[10px] text-slate-500 shrink-0">بدون شماره ولی</span>`}
+          </div>
+        `;
+      }).join('');
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
