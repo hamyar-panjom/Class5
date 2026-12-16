@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -84,7 +85,7 @@
         color: #0f172a !important;
         padding-bottom: 0 !important;
       }
-      header, #view-parent, #view-teacher, #toast, #loading-overlay,
+      header, #view-parent, #view-teacher, #view-principal, #view-superadmin, #modal-assign-students, #toast, #loading-overlay,
       #modal-teacher-auth, #modal-student-detail, #modal-exam-submissions,
       #modal-grade-submission, #modal-hw-submissions, #modal-hw-rapid-review,
       #modal-pen-editor, #modal-image-lightbox, .no-print {
@@ -160,8 +161,8 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <h1 class="font-extrabold text-sm sm:text-base text-white tracking-tight leading-tight">همیار پایه پنجم</h1>
-            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 shrink-0">
+            <h1 id="header-brand-title" class="font-extrabold text-sm sm:text-base text-white tracking-tight leading-tight">همیار مدرسه</h1>
+            <span id="header-brand-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 shrink-0">
               آقای آهنگر
             </span>
           </div>
@@ -172,10 +173,10 @@
       <!-- Mode Switcher -->
       <div class="bg-slate-950/90 p-1 rounded-2xl flex items-center gap-1 border border-slate-800 shrink-0">
         <button id="btn-mode-parent" onclick="switchMode('parent')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-teal-600 text-white shadow-sm">
-          پنل خانواده
+          خانواده
         </button>
         <button id="btn-mode-teacher" onclick="openTeacherAuth()" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white">
-          پنل معلم
+          معلم / مدیر
         </button>
       </div>
     </div>
@@ -195,7 +196,7 @@
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
             </span>
-            <span class="text-xs sm:text-sm font-black text-emerald-200 truncate">کلاس آنلاین آقای آهنگر فعال است</span>
+            <span id="parent-online-class-title" class="text-xs sm:text-sm font-black text-emerald-200 truncate">کلاس آنلاین فعال است</span>
           </div>
           <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">زنده</span>
         </div>
@@ -211,12 +212,26 @@
         </div>
       </div>
 
+      <!-- School & Class Selector (Auto-shown when multiple schools/classes exist) -->
+      <div id="parent-school-class-card" class="hidden card-dark rounded-3xl p-3.5 space-y-2.5 border-teal-500/25">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="parent-school-select" class="block text-[11px] font-bold text-slate-400 mb-1">🏫 مدرسه:</label>
+            <select id="parent-school-select" onchange="onParentSchoolChange()" class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs font-extrabold rounded-2xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+          <div>
+            <label for="parent-teacher-select" class="block text-[11px] font-bold text-slate-400 mb-1">👨‍🏫 کلاس / آموزگار:</label>
+            <select id="parent-teacher-select" onchange="onParentTeacherChange()" class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs font-extrabold rounded-2xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+        </div>
+      </div>
+
       <!-- Student Selector Card -->
       <div class="card-dark rounded-3xl p-4">
         <div class="flex items-center justify-between gap-2 mb-2">
           <label for="parent-student-select" class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
             <span class="text-teal-400">👤</span>
-            <span>دانش‌آموز (کلاس آقای آهنگر):</span>
+            <span id="parent-student-class-label">دانش‌آموز (کلاس آقای آهنگر):</span>
           </label>
           <span id="parent-pin-hint" class="text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-lg font-semibold hidden">
             رمز اولیه ولی: <span class="ltr-num">1234</span>
@@ -667,17 +682,25 @@
     <section id="view-teacher" class="hidden space-y-4 animate-fade">
 
       <!-- Teacher Welcome Strip -->
-      <div class="bg-gradient-to-l from-teal-950/90 to-slate-900 border border-teal-800/50 rounded-3xl px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <span class="text-xl">👨‍🏫</span>
-          <div>
-            <div class="text-xs sm:text-sm font-extrabold text-white">پنل مدیریت آموزشی — آقای آهنگر</div>
-            <div class="text-[11px] text-teal-300">پایه پنجم دبستان • ۲۰ دانش‌آموز</div>
+      <div class="bg-gradient-to-l from-teal-950/90 to-slate-900 border border-teal-800/50 rounded-3xl px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="text-xl shrink-0">👨‍🏫</span>
+          <div class="min-w-0">
+            <div id="teacher-welcome-title" class="text-xs sm:text-sm font-extrabold text-white truncate">پنل مدیریت آموزشی — آقای آهنگر</div>
+            <div id="teacher-welcome-sub" class="text-[11px] text-teal-300 truncate">پایه پنجم دبستان • ۲۰ دانش‌آموز</div>
           </div>
         </div>
-        <button onclick="refreshAllData()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 border border-teal-500/30 active:scale-95">
-          🔄 بروزرسانی
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-teacher-back-admin" type="button" onclick="returnToHigherStaffPanel()" class="hidden px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/35 active:scale-95">
+            🏫 پنل مدیر
+          </button>
+          <button type="button" onclick="refreshAllData()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 border border-teal-500/30 active:scale-95" title="بروزرسانی">
+            🔄
+          </button>
+          <button type="button" onclick="logoutStaff()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/50 active:scale-95">
+            خروج
+          </button>
+        </div>
       </div>
 
       <!-- Online Class Quick Control Card (Google Meet / Gharar / Skyroom) -->
@@ -1132,20 +1155,366 @@
       </div>
 
     </section>
+
+    <!-- ==================== PRINCIPAL VIEW (SCHOOL MANAGER) ==================== -->
+    <section id="view-principal" class="hidden space-y-4 animate-fade">
+
+      <!-- Principal Welcome Strip -->
+      <div class="bg-gradient-to-l from-amber-950/85 via-slate-900 to-slate-900 border border-amber-500/40 rounded-3xl px-4 py-3.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="text-2xl shrink-0">🏫</span>
+          <div class="min-w-0">
+            <div id="principal-school-title" class="text-sm font-black text-white truncate">پنل مدیریت مدرسه</div>
+            <div id="principal-meta-sub" class="text-[11px] text-amber-300 truncate">مدیر مدرسه • ---</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-principal-to-superadmin" type="button" onclick="switchMode('superadmin')" class="hidden px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-400/35 active:scale-95">
+            🛡️ کل مدارس
+          </button>
+          <button type="button" onclick="refreshAllData()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 active:scale-95" title="بروزرسانی">
+            🔄
+          </button>
+          <button type="button" onclick="logoutStaff()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/50 active:scale-95">
+            خروج
+          </button>
+        </div>
+      </div>
+
+      <!-- Principal Navigation Tabs (4 Tabs) -->
+      <div class="grid grid-cols-4 gap-1 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
+        <button id="prtab-overview" onclick="switchPrincipalTab('overview')" class="py-2.5 px-1 rounded-xl text-[10px] sm:text-xs font-extrabold bg-slate-800 text-amber-300 border border-slate-700/80 shadow-sm transition-all">
+          📊 دیدبانی
+        </button>
+        <button id="prtab-students" onclick="switchPrincipalTab('students')" class="py-2.5 px-1 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+          📥 دانش‌آموزان
+        </button>
+        <button id="prtab-teachers" onclick="switchPrincipalTab('teachers')" class="py-2.5 px-1 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+          👨‍🏫 معلم‌ها
+        </button>
+        <button id="prtab-settings" onclick="switchPrincipalTab('settings')" class="py-2.5 px-1 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">
+          ⚙️ تنظیمات
+        </button>
+      </div>
+
+      <!-- PRINCIPAL TAB 1: SCHOOL OVERVIEW -->
+      <div id="principal-sub-overview" class="space-y-4 animate-fade">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="card-dark rounded-2xl p-3 text-center">
+            <div id="pr-stat-students" class="text-xl font-black text-teal-400">۰</div>
+            <div class="text-[11px] font-bold text-slate-300 mt-0.5">کل دانش‌آموزان</div>
+          </div>
+          <div class="card-dark rounded-2xl p-3 text-center">
+            <div id="pr-stat-teachers" class="text-xl font-black text-amber-400">۰</div>
+            <div class="text-[11px] font-bold text-slate-300 mt-0.5">معلم / کلاس</div>
+          </div>
+          <div class="card-dark rounded-2xl p-3 text-center">
+            <div id="pr-stat-unassigned" class="text-xl font-black text-rose-400">۰</div>
+            <div class="text-[11px] font-bold text-slate-300 mt-0.5">بدون کلاس</div>
+          </div>
+          <div class="card-dark rounded-2xl p-3 text-center">
+            <div id="pr-stat-today-logs" class="text-xl font-black text-emerald-400">۰</div>
+            <div class="text-[11px] font-bold text-slate-300 mt-0.5">گزارش امروز</div>
+          </div>
+        </div>
+
+        <div class="card-dark rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white">📚 وضعیت کلاس‌ها و فعالیت معلم‌ها</h3>
+            <span class="text-[10px] text-slate-400">امروز</span>
+          </div>
+          <div id="principal-classes-overview" class="space-y-2.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- PRINCIPAL TAB 2: UPLOAD & MANAGE SCHOOL STUDENTS -->
+      <div id="principal-sub-students" class="hidden space-y-4 animate-fade">
+        <!-- Excel / CSV / Text Upload Card -->
+        <div class="card-dark rounded-3xl p-4 space-y-3.5 border-teal-500/30">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+              <span>📥</span>
+              <span>آپلود گروهی لیست دانش‌آموزان (اکسل سیدا / CSV)</span>
+            </h3>
+            <span class="text-[10px] px-2 py-0.5 rounded-lg bg-teal-500/15 text-teal-300 border border-teal-500/30 font-bold">خودکار</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            فایل اکسل خروجی <strong>سیدا</strong> (یا هر فایل Excel / CSV دارای ستون نام و نام خانوادگی) را انتخاب کنید یا اسامی را مستقیم کپی-پیست نمایید.
+          </p>
+
+          <label class="flex flex-col items-center justify-center gap-1.5 w-full p-4 rounded-2xl border-2 border-dashed border-teal-600/60 hover:border-teal-400 bg-slate-950/70 cursor-pointer transition-all text-center">
+            <span class="text-2xl">📊</span>
+            <span class="text-xs font-extrabold text-teal-300">انتخاب فایل اکسل (.xlsx / .xls) یا CSV</span>
+            <span class="text-[10px] text-slate-400">تشخیص خودکار ستون‌های «نام»، «نام خانوادگی» و «شماره ولی»</span>
+            <input id="principal-excel-file" type="file" accept=".xlsx,.xls,.csv,.txt" onchange="handlePrincipalStudentFileUpload(this)" class="hidden" />
+          </label>
+
+          <div class="space-y-1.5">
+            <label class="block text-[11px] font-bold text-slate-400">یا کپی-پیست مستقیم لیست اسامی (هر خط یک دانش‌آموز):</label>
+            <textarea id="principal-paste-students" rows="3" placeholder="مثال:&#10;علی رضایی&#10;محمدحسین کریمی&#10;امیرمهدی حسینی" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+            <button type="button" onclick="parsePrincipalPastedStudents()" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700 text-xs font-extrabold active:scale-95 transition-all">
+              🔍 بررسی و پیش‌نمایش لیست کپی‌شده
+            </button>
+          </div>
+
+          <!-- Import Preview Box -->
+          <div id="principal-import-preview-box" class="hidden bg-slate-950 border border-emerald-600/50 rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span id="principal-import-count" class="text-xs font-extrabold text-emerald-300">۰ دانش‌آموز شناسایی شد</span>
+              <button type="button" onclick="clearPrincipalImportPreview()" class="text-[11px] text-rose-400 font-bold">پاک کردن</button>
+            </div>
+            <div id="principal-import-list" class="max-h-40 overflow-y-auto space-y-1 text-[11px] text-slate-200 pl-1"></div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">تخصیص مستقیم به کلاس/معلم (اختیاری):</label>
+              <select id="principal-import-teacher-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-100">
+                <option value="">فعلاً بدون معلم (بعداً کلاس‌بندی می‌کنم)</option>
+              </select>
+            </div>
+            <button type="button" onclick="confirmPrincipalImportStudents()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg active:scale-98 transition-all">
+              ✅ ثبت نهایی دانش‌آموزان در سامانه مدرسه
+            </button>
+          </div>
+        </div>
+
+        <!-- Add Single Student Manually -->
+        <div class="card-dark rounded-3xl p-4 space-y-2.5">
+          <h3 class="text-xs font-extrabold text-white">➕ افزودن تکی دانش‌آموز جدید</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="pr-single-st-name" type="text" maxlength="80" placeholder="نام و نام خانوادگی دانش‌آموز..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-bold text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <select id="pr-single-st-teacher" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-200">
+              <option value="">بدون کلاس (در استخر مدرسه)</option>
+            </select>
+          </div>
+          <button type="button" onclick="addSingleStudentByPrincipal()" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold active:scale-95 transition-all">
+            افزودن دانش‌آموز
+          </button>
+        </div>
+
+        <!-- School Students Directory -->
+        <div class="card-dark rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-white">👥 کل دانش‌آموزان مدرسه</h3>
+            <span id="pr-students-dir-count" class="text-[11px] font-bold text-slate-400">۰ نفر</span>
+          </div>
+          <input id="pr-student-search" type="text" oninput="renderPrincipalStudentsDirectory()" placeholder="🔍 جستجوی نام دانش‌آموز..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <div id="principal-students-directory" class="space-y-2 max-h-[28rem] overflow-y-auto pl-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- PRINCIPAL TAB 3: REGISTER TEACHERS BY PHONE & ASSIGN STUDENTS -->
+      <div id="principal-sub-teachers" class="hidden space-y-4 animate-fade">
+        <!-- Add New Teacher Form -->
+        <div class="card-dark rounded-3xl p-4 space-y-3 border-amber-500/30">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+            <span>➕</span>
+            <span>ثبت معلم جدید با شماره موبایل</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">نام و نام خانوادگی معلم</label>
+              <input id="pr-new-t-name" type="text" maxlength="80" placeholder="مثلاً: خانم محمدی / آقای رضایی" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">شماره موبایل معلم (نام کاربری ورود)</label>
+              <input id="pr-new-t-phone" type="tel" inputmode="numeric" maxlength="11" dir="ltr" placeholder="09111234567" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-extrabold text-white placeholder:text-slate-600 text-left tracking-wider focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">نام کلاس</label>
+              <input id="pr-new-t-class" type="text" maxlength="40" placeholder="مثلاً: پنجم الف" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-white placeholder:text-slate-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">پایه</label>
+              <select id="pr-new-t-grade" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-2.5 py-2.5 text-xs font-bold text-slate-100">
+                <option value="اول">اول</option>
+                <option value="دوم">دوم</option>
+                <option value="سوم">سوم</option>
+                <option value="چهارم">چهارم</option>
+                <option value="پنجم" selected>پنجم</option>
+                <option value="ششم">ششم</option>
+                <option value="هفتم">هفتم</option>
+                <option value="هشتم">هشتم</option>
+                <option value="نهم">نهم</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">رمز اولیه</label>
+              <input id="pr-new-t-pin" type="text" inputmode="numeric" maxlength="6" dir="ltr" value="1234" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-extrabold text-white text-center tracking-widest" />
+            </div>
+          </div>
+
+          <button type="button" onclick="registerTeacherByPrincipal()" class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-lg active:scale-98 transition-all">
+            ✅ ثبت معلم و ایجاد کلاس
+          </button>
+        </div>
+
+        <!-- Registered Teachers List -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-sm font-extrabold text-white">👨‍🏫 لیست معلم‌های مدرسه</h3>
+            <span id="pr-teachers-count" class="text-[11px] text-slate-400 font-bold">۰ معلم</span>
+          </div>
+          <div id="principal-teachers-list" class="space-y-3">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- PRINCIPAL TAB 4: SCHOOL SETTINGS -->
+      <div id="principal-sub-settings" class="hidden space-y-4 animate-fade">
+        <div class="card-dark rounded-3xl p-4 space-y-3">
+          <h3 class="text-sm font-extrabold text-white">🏫 مشخصات مدرسه و رمز مدیر</h3>
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">نام مدرسه</label>
+              <input id="pr-set-school-name" type="text" maxlength="100" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">نام مدیر</label>
+              <input id="pr-set-principal-name" type="text" maxlength="80" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">رمز ورود جدید مدیر (در صورت نیاز به تغییر)</label>
+              <input id="pr-set-principal-pin" type="password" inputmode="numeric" maxlength="6" placeholder="خالی بگذارید تا تغییر نکند" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-white text-center tracking-widest" />
+            </div>
+            <button type="button" onclick="savePrincipalSchoolSettings()" class="w-full py-3 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold active:scale-98 transition-all">
+              💾 ذخیره تنظیمات مدرسه
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SUPERADMIN VIEW (PLATFORM OWNER / 50 SCHOOLS) ==================== -->
+    <section id="view-superadmin" class="hidden space-y-4 animate-fade">
+      <div class="bg-gradient-to-l from-indigo-950/90 via-slate-900 to-slate-900 border border-indigo-500/40 rounded-3xl px-4 py-3.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="text-2xl shrink-0">🛡️</span>
+          <div class="min-w-0">
+            <div class="text-sm font-black text-white truncate">پنل مدیریت کل سامانه (۵۰ مدرسه)</div>
+            <div class="text-[11px] text-indigo-300 truncate">تعریف مدارس، ثبت شماره مدیران و نظارت کلان</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openOwnerOwnTeacherClass()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-teal-600 hover:bg-teal-500 text-white active:scale-95">
+            👨‍🏫 کلاس خودم
+          </button>
+          <button type="button" onclick="logoutStaff()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-950/70 text-rose-300 border border-rose-800/50 active:scale-95">
+            خروج
+          </button>
+        </div>
+      </div>
+
+      <!-- Add New School + Principal Card -->
+      <div class="card-dark rounded-3xl p-4 space-y-3 border-indigo-500/30">
+        <h3 class="text-sm font-extrabold text-white">🏫 ثبت مدرسه و مدیر جدید</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">نام مدرسه</label>
+            <input id="sa-school-name" type="text" maxlength="100" placeholder="مثلاً: دبستان شهید بهشتی" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">نام و نام خانوادگی مدیر</label>
+            <input id="sa-principal-name" type="text" maxlength="80" placeholder="مثلاً: آقای احمدی" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">شماره موبایل مدیر</label>
+            <input id="sa-principal-phone" type="tel" inputmode="numeric" maxlength="11" dir="ltr" placeholder="09110000000" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-extrabold text-white text-left tracking-wider" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">رمز ورود اولیه مدیر</label>
+            <input id="sa-principal-pin" type="text" inputmode="numeric" maxlength="6" dir="ltr" value="1234" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-extrabold text-white text-center tracking-widest" />
+          </div>
+        </div>
+        <button type="button" onclick="createSchoolBySuperadmin()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-black shadow-lg active:scale-98 transition-all">
+          ➕ ثبت مدرسه و فعال‌سازی پنل مدیر
+        </button>
+      </div>
+
+      <!-- Schools List -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-sm font-extrabold text-white">📋 مدارس ثبت‌شده در شهرستان</h3>
+          <span id="sa-schools-count" class="text-[11px] text-slate-400 font-bold">۰ مدرسه</span>
+        </div>
+        <div id="superadmin-schools-list" class="space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- Teacher PIN Modal -->
-  <div id="modal-teacher-auth" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 max-w-xs w-full shadow-2xl space-y-4 animate-fade">
+  <!-- Unified Staff Phone + PIN Login Modal (Teacher / Principal / Superadmin) -->
+  <div id="modal-teacher-auth" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 max-w-xs w-full shadow-2xl space-y-3.5 animate-fade">
       <div class="text-center">
-        <div class="w-12 h-12 bg-teal-500/15 border border-teal-500/30 text-teal-300 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">🔐</div>
-        <h3 class="text-base font-extrabold text-white">ورود به پنل آقای آهنگر</h3>
-        <p class="text-xs text-slate-400 mt-1">رمز ورود معلم را وارد کنید (پیش‌فرض: <span class="ltr-num font-bold text-slate-200">9999</span>)</p>
+        <div class="w-12 h-12 bg-teal-500/15 border border-teal-500/30 text-teal-300 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2">📱</div>
+        <h3 class="text-base font-extrabold text-white">ورود معلم و مدیر مدرسه</h3>
+        <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">شماره موبایل و رمز ورود خود را وارد کنید تا پنل اختصاصی شما باز شود.</p>
       </div>
-      <input id="teacher-auth-input" type="password" inputmode="numeric" maxlength="6" placeholder="9999" class="w-full bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 rounded-2xl py-3 text-center text-lg font-extrabold tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500" onkeydown="if(event.key==='Enter') verifyTeacherPin()" />
-      <div class="grid grid-cols-2 gap-2">
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">شماره موبایل</label>
+          <input id="staff-auth-phone" type="tel" inputmode="numeric" maxlength="11" dir="ltr" placeholder="09111234567" class="w-full bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 rounded-2xl px-3.5 py-2.5 text-center text-sm font-extrabold tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500" onkeydown="if(event.key==='Enter') document.getElementById('teacher-auth-input').focus()" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">رمز ورود</label>
+          <input id="teacher-auth-input" type="password" inputmode="numeric" maxlength="6" placeholder="****" class="w-full bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 rounded-2xl py-2.5 text-center text-base font-extrabold tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500" onkeydown="if(event.key==='Enter') verifyTeacherPin()" />
+        </div>
+      </div>
+      <div id="staff-auth-hint" class="text-[10px] text-slate-400 bg-slate-950/80 border border-slate-800 rounded-xl px-2.5 py-2 leading-relaxed">
+        نقش شما (<strong>معلم</strong>، <strong>مدیر مدرسه</strong> یا <strong>ادمین کل</strong>) بر اساس شماره موبایل به صورت خودکار تشخیص داده می‌شود.
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
         <button onclick="closeTeacherAuth()" class="py-2.5 rounded-2xl bg-slate-800 text-slate-300 text-xs font-bold">انصراف</button>
-        <button onclick="verifyTeacherPin()" class="py-2.5 rounded-2xl bg-teal-600 text-white text-xs font-extrabold">ورود</button>
+        <button onclick="verifyTeacherPin()" class="py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold">ورود به پنل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Principal Assign Students to Teacher Modal -->
+  <div id="modal-assign-students" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 max-w-lg w-full shadow-2xl space-y-3.5 max-h-[92vh] flex flex-col animate-fade">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-3 shrink-0">
+        <div class="min-w-0">
+          <h3 id="assign-modal-title" class="text-sm sm:text-base font-extrabold text-white truncate">انتخاب دانش‌آموزان کلاس</h3>
+          <p id="assign-modal-sub" class="text-[11px] text-amber-300 mt-0.5 truncate">دانش‌آموزانی که متعلق به این معلم هستند را تیک بزنید</p>
+        </div>
+        <button onclick="closeAssignStudentsModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold flex items-center justify-center shrink-0">✕</button>
+      </div>
+
+      <div class="space-y-2 shrink-0">
+        <input id="assign-student-search" type="text" oninput="renderAssignStudentsChecklist()" placeholder="🔍 جستجوی نام دانش‌آموز..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <div class="flex items-center justify-between gap-1.5 flex-wrap">
+          <div class="flex items-center gap-1">
+            <button type="button" id="afilter-all" onclick="setAssignFilter('all')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-teal-600 text-white">همه</button>
+            <button type="button" id="afilter-unassigned" onclick="setAssignFilter('unassigned')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-950 text-slate-300 border border-slate-800">فقط بدون کلاس</button>
+            <button type="button" id="afilter-mine" onclick="setAssignFilter('mine')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-950 text-slate-300 border border-slate-800">انتخاب‌شده‌ها</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="bulkSelectAssignStudents(true)" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-teal-300">انتخاب همه</button>
+            <button type="button" onclick="bulkSelectAssignStudents(false)" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-rose-300">لغو همه</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="assign-students-checklist" class="flex-1 overflow-y-auto space-y-1.5 pl-1 min-h-[160px]">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <span id="assign-selected-count" class="text-xs font-extrabold text-teal-300">۰ نفر انتخاب شده</span>
+        <button type="button" onclick="saveAssignedStudentsForTeacher()" class="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg active:scale-95 transition-all">
+          💾 ذخیره کلاس‌بندی
+        </button>
       </div>
     </div>
   </div>
@@ -1522,6 +1891,23 @@
     const JALALI_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 
     // ==================== APP STATE ====================
+    let schools = [];
+    let teachers = [];
+    let schoolsTablesReady = false;
+    let allStudentsRaw = [];
+    let allDailyLogsRaw = [];
+    let allExamsRaw = [];
+    let allHomeworksRaw = [];
+
+    let activeSchoolId = null;
+    let activeTeacherId = null;
+    let loggedInStaff = null; // { role: 'teacher'|'principal'|'superadmin', school?, teacher?, phone }
+    let superadminPhone = '09000000000';
+    let principalImportBuffer = [];
+    let assignTargetTeacherId = null;
+    let assignSelectedIds = new Set();
+    let assignFilterMode = 'all';
+
     let students = [];
     let dailyLogs = [];
     let exams = [];
@@ -1781,16 +2167,108 @@
       }
     }
 
+    function normalizePhone(raw) {
+      let p = normalizeDigits(raw).replace(/[^0-9]/g, '');
+      if (p.startsWith('98') && p.length === 12) p = '0' + p.slice(2);
+      if (p.length === 10 && p.startsWith('9')) p = '0' + p;
+      return p;
+    }
+
+    function getActiveTeacherObj() {
+      if (!schoolsTablesReady || teachers.length === 0) return null;
+      return teachers.find(t => Number(t.id) === Number(activeTeacherId)) || teachers[0] || null;
+    }
+
+    function getActiveSchoolObj() {
+      if (!schoolsTablesReady || schools.length === 0) return null;
+      return schools.find(s => Number(s.id) === Number(activeSchoolId)) || schools[0] || null;
+    }
+
+    function getActiveTeacherLabel() {
+      const t = getActiveTeacherObj();
+      return t ? t.name : 'آقای آهنگر';
+    }
+
+    function applyActiveClassScope() {
+      const tObj = getActiveTeacherObj();
+      const sObj = getActiveSchoolObj();
+
+      if (schoolsTablesReady && tObj) {
+        students = allStudentsRaw.filter(st =>
+          Number(st.teacher_id) === Number(tObj.id) ||
+          (st.teacher_id == null && Number(tObj.id) === 1)
+        );
+        const stIdSet = new Set(students.map(s => Number(s.id)));
+        dailyLogs = allDailyLogsRaw.filter(l => stIdSet.has(Number(l.student_id)));
+        exams = allExamsRaw.filter(e =>
+          Number(e.teacher_id) === Number(tObj.id) ||
+          (e.teacher_id == null && Number(tObj.id) === 1)
+        );
+        homeworks = allHomeworksRaw.filter(h =>
+          Number(h.teacher_id) === Number(tObj.id) ||
+          (h.teacher_id == null && Number(tObj.id) === 1)
+        );
+
+        const oc = (tObj.online_class_config && typeof tObj.online_class_config === 'object')
+          ? tObj.online_class_config
+          : { url: '', note: '', active: false };
+        onlineClassConfig = {
+          url: typeof oc.url === 'string' ? oc.url.trim() : '',
+          note: typeof oc.note === 'string' ? oc.note.trim() : '',
+          active: Boolean(oc.active)
+        };
+      } else {
+        students = [...allStudentsRaw];
+        dailyLogs = [...allDailyLogsRaw];
+        exams = [...allExamsRaw];
+        homeworks = [...allHomeworksRaw];
+      }
+
+      // Dynamic branding labels
+      const brandTitle = document.getElementById('header-brand-title');
+      const brandBadge = document.getElementById('header-brand-badge');
+      const pStLabel = document.getElementById('parent-student-class-label');
+      const pOnlineTitle = document.getElementById('parent-online-class-title');
+      const tWelcomeTitle = document.getElementById('teacher-welcome-title');
+      const tWelcomeSub = document.getElementById('teacher-welcome-sub');
+
+      if (schoolsTablesReady && tObj) {
+        if (brandTitle) brandTitle.textContent = sObj ? sObj.name : 'همیار مدرسه';
+        if (brandBadge) brandBadge.textContent = `${tObj.class_name || tObj.grade_level || ''} • ${tObj.name}`;
+        if (pStLabel) pStLabel.textContent = `دانش‌آموز (کلاس ${tObj.class_name || ''} — ${tObj.name}):`;
+        if (pOnlineTitle) pOnlineTitle.textContent = `کلاس آنلاین ${tObj.name} فعال است`;
+        if (tWelcomeTitle) tWelcomeTitle.textContent = `پنل آموزشی — ${tObj.name}`;
+        if (tWelcomeSub) tWelcomeSub.textContent = `${sObj ? sObj.name + ' • ' : ''}کلاس ${tObj.class_name || tObj.grade_level || 'پنجم'} • ${toPersianDigits(students.length)} دانش‌آموز`;
+      } else {
+        if (brandTitle) brandTitle.textContent = 'همیار پایه پنجم';
+        if (brandBadge) brandBadge.textContent = 'آقای آهنگر';
+        if (pStLabel) pStLabel.textContent = 'دانش‌آموز (کلاس آقای آهنگر):';
+        if (pOnlineTitle) pOnlineTitle.textContent = 'کلاس آنلاین آقای آهنگر فعال است';
+        if (tWelcomeTitle) tWelcomeTitle.textContent = 'پنل مدیریت آموزشی — آقای آهنگر';
+        if (tWelcomeSub) tWelcomeSub.textContent = `پایه پنجم دبستان • ${toPersianDigits(students.length)} دانش‌آموز`;
+      }
+
+      const dotEl = document.getElementById('ptab-exams-dot');
+      if (dotEl) {
+        if (exams.length > 0) dotEl.classList.remove('hidden');
+        else dotEl.classList.add('hidden');
+      }
+      updateParentHomeworkBadge();
+    }
+
     async function refreshAllData(showSuccessToast = true) {
+      const needStaffData = isTeacherUnlocked || (loggedInStaff && (loggedInStaff.role === 'principal' || loggedInStaff.role === 'superadmin'));
       const queries = [
         sb.from('students').select('*').order('id', { ascending: true }),
         sb.from('daily_logs').select('*').order('log_date', { ascending: false }),
         sb.from('app_settings').select('*'),
         sb.from('exams').select('*').order('created_at', { ascending: false }),
-        sb.from('homeworks').select('*').order('created_at', { ascending: false })
+        sb.from('homeworks').select('*').order('created_at', { ascending: false }),
+        sb.from('schools').select('*').order('id', { ascending: true }),
+        sb.from('teachers').select('*').order('id', { ascending: true })
       ];
 
-      if (isTeacherUnlocked) {
+      if (needStaffData) {
         queries.push(sb.from('grades').select('*').order('created_at', { ascending: false }));
         queries.push(sb.from('exam_submissions').select('*').order('submitted_at', { ascending: false }));
         queries.push(sb.from('homework_submissions').select('*').order('submitted_at', { ascending: false }));
@@ -1802,114 +2280,191 @@
       const resSettings = results[2];
       const resExams = results[3];
       const resHomeworks = results[4];
-      const resGrades = isTeacherUnlocked ? results[5] : null;
-      const resExamSubs = isTeacherUnlocked ? results[6] : null;
-      const resHwSubs = isTeacherUnlocked ? results[7] : null;
+      const resSchools = results[5];
+      const resTeachers = results[6];
+      const resGrades = needStaffData ? results[7] : null;
+      const resExamSubs = needStaffData ? results[8] : null;
+      const resHwSubs = needStaffData ? results[9] : null;
 
       if (resStudents.error) throw resStudents.error;
       if (resLogs.error) throw resLogs.error;
       if (resGrades && resGrades.error) throw resGrades.error;
 
-      students = resStudents.data || [];
-      dailyLogs = resLogs.data || [];
+      allStudentsRaw = resStudents.data || [];
+      allDailyLogsRaw = resLogs.data || [];
 
       if (resExams.error) {
         examsTablesReady = false;
-        exams = [];
+        allExamsRaw = [];
       } else {
         examsTablesReady = true;
-        exams = resExams.data || [];
+        allExamsRaw = resExams.data || [];
       }
 
       if (resHomeworks.error) {
         homeworkTablesReady = false;
-        homeworks = [];
+        allHomeworksRaw = [];
       } else {
         homeworkTablesReady = true;
-        homeworks = resHomeworks.data || [];
+        allHomeworksRaw = resHomeworks.data || [];
       }
 
-      if (isTeacherUnlocked) {
-        if (resGrades) teacherGrades = resGrades.data || [];
-        if (resExamSubs && !resExamSubs.error) {
-          teacherExamSubmissions = resExamSubs.data || [];
-        } else {
-          teacherExamSubmissions = [];
-        }
-        if (resHwSubs && !resHwSubs.error) {
-          teacherHomeworkSubmissions = resHwSubs.data || [];
-        } else {
-          teacherHomeworkSubmissions = [];
-        }
+      if (!resSchools.error && !resTeachers.error) {
+        schoolsTablesReady = true;
+        schools = resSchools.data || [];
+        teachers = resTeachers.data || [];
+      } else {
+        schoolsTablesReady = false;
+        schools = [];
+        teachers = [];
       }
 
       if (resSettings.data) {
         const tPinRow = resSettings.data.find(r => r.key === 'teacher_pin');
         if (tPinRow && tPinRow.value) teacherPin = normalizeDigits(tPinRow.value);
 
-        const ocRow = resSettings.data.find(r => r.key === 'online_class_config');
-        if (ocRow && ocRow.value) {
-          try {
-            const parsed = JSON.parse(ocRow.value);
-            onlineClassConfig = {
-              url: typeof parsed.url === 'string' ? parsed.url.trim() : '',
-              note: typeof parsed.note === 'string' ? parsed.note.trim() : '',
-              active: Boolean(parsed.active)
-            };
-          } catch (_) {
+        const saPhoneRow = resSettings.data.find(r => r.key === 'superadmin_phone');
+        if (saPhoneRow && saPhoneRow.value) superadminPhone = normalizePhone(saPhoneRow.value);
+
+        if (!schoolsTablesReady) {
+          const ocRow = resSettings.data.find(r => r.key === 'online_class_config');
+          if (ocRow && ocRow.value) {
+            try {
+              const parsed = JSON.parse(ocRow.value);
+              onlineClassConfig = {
+                url: typeof parsed.url === 'string' ? parsed.url.trim() : '',
+                note: typeof parsed.note === 'string' ? parsed.note.trim() : '',
+                active: Boolean(parsed.active)
+              };
+            } catch (_) {
+              onlineClassConfig = { url: '', note: '', active: false };
+            }
+          } else {
             onlineClassConfig = { url: '', note: '', active: false };
           }
-        } else {
-          onlineClassConfig = { url: '', note: '', active: false };
         }
       }
 
-      if (students.length === 0) {
+      // Restore or initialize activeSchoolId / activeTeacherId
+      if (schoolsTablesReady) {
+        if (loggedInStaff && loggedInStaff.role === 'teacher' && loggedInStaff.teacher) {
+          const freshT = teachers.find(t => Number(t.id) === Number(loggedInStaff.teacher.id));
+          if (freshT) {
+            loggedInStaff.teacher = freshT;
+            activeTeacherId = freshT.id;
+            activeSchoolId = freshT.school_id;
+          }
+        } else if (loggedInStaff && loggedInStaff.role === 'principal' && loggedInStaff.school) {
+          const freshS = schools.find(s => Number(s.id) === Number(loggedInStaff.school.id));
+          if (freshS) {
+            loggedInStaff.school = freshS;
+            activeSchoolId = freshS.id;
+          }
+        } else {
+          const savedSchool = Number(localStorage.getItem('hamyar_selected_school_id') || 0);
+          const savedTeacher = Number(localStorage.getItem('hamyar_selected_teacher_id') || 0);
+          if (!activeSchoolId) {
+            const foundS = schools.find(s => Number(s.id) === savedSchool && s.is_active !== false) || schools.find(s => s.is_active !== false) || schools[0];
+            activeSchoolId = foundS ? foundS.id : null;
+          }
+          const schoolTeachers = teachers.filter(t => Number(t.school_id) === Number(activeSchoolId));
+          if (!activeTeacherId || !schoolTeachers.some(t => Number(t.id) === Number(activeTeacherId))) {
+            const foundT = schoolTeachers.find(t => Number(t.id) === savedTeacher) || schoolTeachers[0] || teachers[0];
+            activeTeacherId = foundT ? foundT.id : null;
+          }
+        }
+      }
+
+      applyActiveClassScope();
+
+      if (needStaffData) {
+        const activeStIds = new Set(students.map(s => Number(s.id)));
+        const activeExamIds = new Set(exams.map(e => Number(e.id)));
+        const activeHwIds = new Set(homeworks.map(h => Number(h.id)));
+
+        teacherGrades = (resGrades && resGrades.data ? resGrades.data : []).filter(g => !schoolsTablesReady || activeStIds.has(Number(g.student_id)));
+        teacherExamSubmissions = (resExamSubs && !resExamSubs.error && resExamSubs.data ? resExamSubs.data : []).filter(s => !schoolsTablesReady || activeExamIds.has(Number(s.exam_id)));
+        teacherHomeworkSubmissions = (resHwSubs && !resHwSubs.error && resHwSubs.data ? resHwSubs.data : []).filter(s => !schoolsTablesReady || activeHwIds.has(Number(s.homework_id)));
+      }
+
+      if (allStudentsRaw.length === 0 && !schoolsTablesReady) {
         throw new Error('جدول دانش‌آموزان خالی است.');
       }
 
-      const dotEl = document.getElementById('ptab-exams-dot');
-      if (dotEl) {
-        if (exams.length > 0) dotEl.classList.remove('hidden');
-        else dotEl.classList.add('hidden');
-      }
-      updateParentHomeworkBadge();
-
+      populateParentSchoolClassSelectors();
+      populateParentStudentDropdown();
       await loadBulletinAndMessagesData();
       renderParentBulletinUI();
       renderOnlineClassUI();
 
       if (isTeacherUnlocked) {
+        populateExtraStudentSelectors();
         renderTeacherMonitor();
         renderTeacherHomeworks();
         renderTeacherExams();
+        renderBatchGradeInputs();
         renderTeacherRecentGrades();
+        renderManageStudentsList();
         renderTeacherBulletinAndMessages();
+      }
+      if (loggedInStaff && loggedInStaff.role === 'principal') {
+        renderPrincipalPanel();
+      }
+      if (loggedInStaff && loggedInStaff.role === 'superadmin') {
+        renderSuperadminPanel();
       }
       if (showSuccessToast) showToast('اطلاعات با موفقیت بروزرسانی شد');
     }
 
-    // ==================== MODE & TAB SWITCHING ====================
+    // ==================== MODE & TAB SWITCHING (MULTI-ROLE STAFF AUTH) ====================
     function switchMode(mode) {
       const btnParent = document.getElementById('btn-mode-parent');
       const btnTeacher = document.getElementById('btn-mode-teacher');
       const viewParent = document.getElementById('view-parent');
       const viewTeacher = document.getElementById('view-teacher');
+      const viewPrincipal = document.getElementById('view-principal');
+      const viewSuperadmin = document.getElementById('view-superadmin');
+
+      [viewParent, viewTeacher, viewPrincipal, viewSuperadmin].forEach(v => {
+        if (v) v.classList.add('hidden');
+      });
 
       if (mode === 'parent') {
         btnParent.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-teal-600 text-white shadow-sm';
         btnTeacher.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white';
-        viewParent.classList.remove('hidden');
-        viewTeacher.classList.add('hidden');
+        if (viewParent) viewParent.classList.remove('hidden');
+      } else if (mode === 'principal') {
+        btnTeacher.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-amber-400 text-slate-950 shadow-sm';
+        btnParent.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white';
+        if (viewPrincipal) viewPrincipal.classList.remove('hidden');
+        renderPrincipalPanel();
+      } else if (mode === 'superadmin') {
+        if (loggedInStaff && loggedInStaff.isSuperadminPreview) {
+          loggedInStaff.role = 'superadmin';
+          loggedInStaff.isSuperadminPreview = false;
+        }
+        btnTeacher.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-indigo-500 text-white shadow-sm';
+        btnParent.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white';
+        if (viewSuperadmin) viewSuperadmin.classList.remove('hidden');
+        renderSuperadminPanel();
       } else {
         btnTeacher.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-amber-400 text-slate-950 shadow-sm';
         btnParent.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white';
-        viewTeacher.classList.remove('hidden');
-        viewParent.classList.add('hidden');
+        if (viewTeacher) viewTeacher.classList.remove('hidden');
+        const backBtn = document.getElementById('btn-teacher-back-admin');
+        if (backBtn) {
+          if (loggedInStaff && (loggedInStaff.role === 'superadmin' || loggedInStaff.isAlsoPrincipal)) {
+            backBtn.classList.remove('hidden');
+            backBtn.textContent = loggedInStaff.role === 'superadmin' ? '🛡️ پنل کل' : '🏫 پنل مدیر';
+          } else {
+            backBtn.classList.add('hidden');
+          }
+        }
         populateExtraStudentSelectors();
         renderTeacherMonitor();
         renderTeacherHomeworks();
         renderTeacherExams();
+        renderBatchGradeInputs();
         renderTeacherRecentGrades();
         renderManageStudentsList();
         renderTeacherBulletinAndMessages();
@@ -1917,17 +2472,34 @@
       }
     }
 
+    function returnToHigherStaffPanel() {
+      if (!loggedInStaff) return;
+      if (loggedInStaff.role === 'superadmin') switchMode('superadmin');
+      else if (loggedInStaff.isAlsoPrincipal) switchMode('principal');
+    }
+
     function openTeacherAuth() {
-      if (isTeacherUnlocked) {
+      if (loggedInStaff) {
+        if (loggedInStaff.role === 'principal') { switchMode('principal'); return; }
+        if (loggedInStaff.role === 'superadmin') { switchMode('superadmin'); return; }
+        if (loggedInStaff.role === 'teacher' && isTeacherUnlocked) { switchMode('teacher'); return; }
+      } else if (isTeacherUnlocked) {
         switchMode('teacher');
         return;
       }
+
       const modal = document.getElementById('modal-teacher-auth');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      const input = document.getElementById('teacher-auth-input');
-      input.value = '';
-      setTimeout(() => input.focus(), 100);
+      const phoneInp = document.getElementById('staff-auth-phone');
+      const pinInp = document.getElementById('teacher-auth-input');
+      const savedPhone = localStorage.getItem('hamyar_staff_phone') || '';
+      if (phoneInp) phoneInp.value = savedPhone;
+      if (pinInp) pinInp.value = '';
+      setTimeout(() => {
+        if (phoneInp && !phoneInp.value) phoneInp.focus();
+        else if (pinInp) pinInp.focus();
+      }, 80);
     }
 
     function closeTeacherAuth() {
@@ -1936,22 +2508,105 @@
       modal.classList.remove('flex');
     }
 
+    function logoutStaff() {
+      loggedInStaff = null;
+      isTeacherUnlocked = false;
+      switchMode('parent');
+      showToast('از پنل کادر خارج شدید', 'info');
+    }
+
     async function verifyTeacherPin() {
-      const val = normalizeDigits(document.getElementById('teacher-auth-input').value);
-      if (val === teacherPin) {
+      const phone = normalizePhone(document.getElementById('staff-auth-phone')?.value || '');
+      const pin = normalizeDigits(document.getElementById('teacher-auth-input')?.value || '');
+
+      if (!pin) {
+        showToast('لطفاً رمز ورود را وارد کنید', 'error');
+        return;
+      }
+
+      // 1. Check Superadmin (owner phone + teacherPin, or empty phone + teacherPin as legacy fallback)
+      if ((!phone && pin === teacherPin) || (phone === superadminPhone && pin === teacherPin)) {
+        if (phone) localStorage.setItem('hamyar_staff_phone', phone);
+        closeTeacherAuth();
+        if (schoolsTablesReady) {
+          loggedInStaff = { role: 'superadmin', phone: phone || superadminPhone };
+          isTeacherUnlocked = true;
+          setLoading(true, 'در حال بارگذاری پنل مدیریت کل...');
+          try { await refreshAllData(false); } finally { setLoading(false); }
+          switchMode('superadmin');
+          showToast('خوش آمدید ادمین کل سامانه');
+        } else {
+          loggedInStaff = { role: 'teacher', phone: phone || '' };
+          isTeacherUnlocked = true;
+          setLoading(true, 'در حال ورود به پنل معلم...');
+          try { await refreshAllData(false); } finally { setLoading(false); }
+          switchMode('teacher');
+          showToast('خوش آمدید آقای آهنگر');
+        }
+        return;
+      }
+
+      if (!schoolsTablesReady) {
+        showToast('جدول مدارس و معلم‌ها هنوز در Supabase ساخته نشده است؛ یا رمز اشتباه است.', 'error');
+        return;
+      }
+
+      if (!/^09\d{9}$/.test(phone)) {
+        showToast('شماره موبایل معتبر ۱۱ رقمی (با شروع 09) وارد کنید', 'error');
+        document.getElementById('staff-auth-phone')?.focus();
+        return;
+      }
+
+      // 2. Check Principal login by phone
+      const matchedSchool = schools.find(s => normalizePhone(s.principal_phone) === phone);
+      if (matchedSchool) {
+        if (matchedSchool.is_active === false) {
+          showToast('اکانت این مدرسه غیرفعال است؛ با پشتیبانی تماس بگیرید', 'error');
+          return;
+        }
+        if (normalizeDigits(matchedSchool.principal_pin) !== pin) {
+          showToast('رمز ورود مدیر مدرسه اشتباه است', 'error');
+          return;
+        }
+        localStorage.setItem('hamyar_staff_phone', phone);
+        const alsoTeacher = teachers.find(t => normalizePhone(t.phone) === phone);
+        loggedInStaff = { role: 'principal', school: matchedSchool, teacher: alsoTeacher || null, isAlsoPrincipal: true, phone };
+        activeSchoolId = matchedSchool.id;
+        isTeacherUnlocked = Boolean(alsoTeacher);
+        closeTeacherAuth();
+        setLoading(true, `در حال ورود به پنل مدیریت ${matchedSchool.name}...`);
+        try { await refreshAllData(false); } finally { setLoading(false); }
+        switchMode('principal');
+        showToast(`خوش آمدید ${matchedSchool.principal_name}`);
+        return;
+      }
+
+      // 3. Check Teacher login by phone
+      const matchedTeacher = teachers.find(t => normalizePhone(t.phone) === phone);
+      if (matchedTeacher) {
+        const tSchool = schools.find(s => Number(s.id) === Number(matchedTeacher.school_id));
+        if (tSchool && tSchool.is_active === false) {
+          showToast('اشتراک این مدرسه غیرفعال است', 'error');
+          return;
+        }
+        if (normalizeDigits(matchedTeacher.pin) !== pin) {
+          showToast('رمز ورود معلم اشتباه است', 'error');
+          return;
+        }
+        localStorage.setItem('hamyar_staff_phone', phone);
+        loggedInStaff = { role: 'teacher', teacher: matchedTeacher, school: tSchool || null, phone };
+        activeSchoolId = matchedTeacher.school_id;
+        activeTeacherId = matchedTeacher.id;
         isTeacherUnlocked = true;
         closeTeacherAuth();
-        setLoading(true);
-        try {
-          await refreshAllData(false);
-        } finally {
-          setLoading(false);
-        }
+        setLoading(true, `در حال بارگذاری کلاس ${matchedTeacher.name}...`);
+        try { await refreshAllData(false); } finally { setLoading(false); }
         switchMode('teacher');
-        showToast('خوش آمدید آقای آهنگر');
-      } else {
-        showToast('رمز ورود معلم اشتباه است', 'error');
+        showToast(`خوش آمدید ${matchedTeacher.name}`);
+        return;
       }
+
+      showToast('این شماره موبایل به‌عنوان معلم یا مدیر ثبت نشده است', 'error');
     }
 
     function switchParentTab(tab) {
@@ -2218,10 +2873,14 @@
       const select = document.getElementById('parent-student-select');
       const savedId = localStorage.getItem('hamyar_selected_student_id');
 
-      select.innerHTML = students.map(s => {
+      if (students.length === 0) {
+        select.innerHTML = '<option value="">هنوز دانش‌آموزی برای این کلاس ثبت نشده است</option>';
+        return;
+      }
+      select.innerHTML = students.map((s, idx) => {
         const displayName = s.name.startsWith('Student ')
-          ? `دانش‌آموز شماره ${toPersianDigits(s.id)}`
-          : `${toPersianDigits(s.id)}. ${s.name}`;
+          ? `دانش‌آموز شماره ${toPersianDigits(idx + 1)}`
+          : `${toPersianDigits(idx + 1)}. ${s.name}`;
         return `<option value="${s.id}">${displayName}</option>`;
       }).join('');
 
@@ -3173,13 +3832,15 @@
       setLoading(true, 'در حال آپلود فایل سوالات و انتشار آزمون...');
       try {
         const questionFiles = await uploadFilesToExamsBucket(fileInput.files, 'questions');
-        const { error } = await sb.from('exams').insert({
+        const examPayload = {
           title,
           subject,
           description: description || null,
           question_files: questionFiles,
           deadline_at: deadlineIso
-        });
+        };
+        if (schoolsTablesReady && activeTeacherId) examPayload.teacher_id = activeTeacherId;
+        const { error } = await sb.from('exams').insert(examPayload);
 
         if (error) throw error;
 
@@ -4053,8 +4714,10 @@
 
       setLoading(true, 'در حال ذخیره نام‌ها...');
       try {
-        const { error } = await sb.from('students').upsert(updates);
-        if (error) throw error;
+        for (const u of updates) {
+          const { error } = await sb.from('students').update({ name: u.name }).eq('id', u.id);
+          if (error) throw error;
+        }
         await refreshAllData(false);
         populateParentStudentDropdown();
         renderManageStudentsList();
@@ -4095,14 +4758,24 @@
 
       setLoading(true, 'در حال تغییر رمز معلم...');
       try {
-        const { error } = await sb
-          .from('app_settings')
-          .upsert({ key: 'teacher_pin', value: newPin });
-
-        if (error) throw error;
-        teacherPin = newPin;
+        if (schoolsTablesReady && loggedInStaff && loggedInStaff.role === 'teacher' && loggedInStaff.teacher) {
+          const { error } = await sb
+            .from('teachers')
+            .update({ pin: newPin })
+            .eq('id', loggedInStaff.teacher.id);
+          if (error) throw error;
+          loggedInStaff.teacher.pin = newPin;
+          const tInList = teachers.find(t => Number(t.id) === Number(loggedInStaff.teacher.id));
+          if (tInList) tInList.pin = newPin;
+        } else {
+          const { error } = await sb
+            .from('app_settings')
+            .upsert({ key: 'teacher_pin', value: newPin });
+          if (error) throw error;
+          teacherPin = newPin;
+        }
         document.getElementById('new-teacher-pin').value = '';
-        showToast('رمز ورود پنل معلم تغییر کرد');
+        showToast('رمز ورود شما با موفقیت تغییر کرد');
       } catch (err) {
         showToast('خطا در تغییر رمز معلم', 'error');
       } finally {
@@ -4325,12 +4998,14 @@
 
       setLoading(true, 'در حال ثبت و انتشار تکلیف...');
       try {
-        const { error } = await sb.from('homeworks').insert({
+        const hwPayload = {
           subject,
           title,
           description: description || null,
           due_at: dueIso
-        });
+        };
+        if (schoolsTablesReady && activeTeacherId) hwPayload.teacher_id = activeTeacherId;
+        const { error } = await sb.from('homeworks').insert(hwPayload);
         if (error) throw error;
 
         document.getElementById('hw-title').value = '';
@@ -5058,11 +5733,11 @@
 
     async function loadBulletinAndMessagesData() {
       try {
-        const { data: bRows, error: bErr } = await sb
-          .from('class_bulletin')
-          .select('*')
-          .order('updated_at', { ascending: false })
-          .limit(1);
+        let bQuery = sb.from('class_bulletin').select('*').order('updated_at', { ascending: false }).limit(1);
+        if (schoolsTablesReady && activeTeacherId) {
+          bQuery = bQuery.eq('teacher_id', activeTeacherId);
+        }
+        const { data: bRows, error: bErr } = await bQuery;
 
         if (bErr) {
           bulletinTablesReady = false;
@@ -5092,7 +5767,8 @@
             .select('*')
             .order('created_at', { ascending: false })
             .limit(80);
-          teacherMessages = msgRows || [];
+          const stIdSetForMsg = new Set(students.map(s => Number(s.id)));
+          teacherMessages = (msgRows || []).filter(m => !schoolsTablesReady || stIdSetForMsg.has(Number(m.student_id)));
         } catch (_) {
           teacherMessages = [];
         }
@@ -5263,9 +5939,11 @@
           await sb.from('bulletin_acks').delete().eq('bulletin_id', bId);
           bulletinAcks = [];
         } else {
+          const bPayload = { message: msg };
+          if (schoolsTablesReady && activeTeacherId) bPayload.teacher_id = activeTeacherId;
           const { data, error } = await sb
             .from('class_bulletin')
-            .insert({ message: msg })
+            .insert(bPayload)
             .select()
             .single();
           if (error) throw error;
@@ -5814,9 +6492,7 @@
       const nextConfig = { url: validUrl, note, active: Boolean(makeActive) };
       setLoading(true, makeActive ? 'در حال فعال‌سازی دکمه کلاس آنلاین...' : 'در حال ذخیره تنظیمات کلاس آنلاین...');
       try {
-        const { error } = await sb
-          .from('app_settings')
-          .upsert({ key: 'online_class_config', value: JSON.stringify(nextConfig) });
+        const error = await persistOnlineClassConfig(nextConfig);
         if (error) throw error;
 
         onlineClassConfig = nextConfig;
@@ -5842,9 +6518,7 @@
 
       setLoading(true, nextActive ? 'در حال فعال‌سازی کلاس آنلاین...' : 'در حال بستن دکمه کلاس آنلاین...');
       try {
-        const { error } = await sb
-          .from('app_settings')
-          .upsert({ key: 'online_class_config', value: JSON.stringify(nextConfig) });
+        const error = await persistOnlineClassConfig(nextConfig);
         if (error) throw error;
 
         onlineClassConfig = nextConfig;
@@ -5862,9 +6536,7 @@
       const nextConfig = { url: '', note: '', active: false };
       setLoading(true, 'در حال حذف لینک کلاس آنلاین...');
       try {
-        const { error } = await sb
-          .from('app_settings')
-          .upsert({ key: 'online_class_config', value: JSON.stringify(nextConfig) });
+        const error = await persistOnlineClassConfig(nextConfig);
         if (error) throw error;
 
         onlineClassConfig = nextConfig;
@@ -6581,6 +7253,879 @@
       } catch (err) {
         console.error(err);
         showToast('خطا در ذخیره یکجای برگه‌ها: ' + (err.message || 'دوباره تلاش کنید'), 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+
+    // ==================== MULTI-SCHOOL / PRINCIPAL / TEACHER PHONE LOGIN ENGINE ====================
+    async function persistOnlineClassConfig(nextConfig) {
+      if (schoolsTablesReady && activeTeacherId) {
+        const { error } = await sb
+          .from('teachers')
+          .update({ online_class_config: nextConfig })
+          .eq('id', activeTeacherId);
+        if (!error) {
+          const t = teachers.find(x => Number(x.id) === Number(activeTeacherId));
+          if (t) t.online_class_config = nextConfig;
+        }
+        return error;
+      }
+      const { error } = await sb
+        .from('app_settings')
+        .upsert({ key: 'online_class_config', value: JSON.stringify(nextConfig) });
+      return error;
+    }
+
+    function populateParentSchoolClassSelectors() {
+      const card = document.getElementById('parent-school-class-card');
+      const schoolSel = document.getElementById('parent-school-select');
+      const teacherSel = document.getElementById('parent-teacher-select');
+      if (!card || !schoolSel || !teacherSel) return;
+
+      const activeSchools = schools.filter(s => s.is_active !== false);
+      if (!schoolsTablesReady || (activeSchools.length <= 1 && teachers.length <= 1)) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      card.classList.remove('hidden');
+      schoolSel.innerHTML = activeSchools.map(s =>
+        `<option value="${s.id}" ${Number(s.id) === Number(activeSchoolId) ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+      ).join('');
+
+      const schoolTeachers = teachers.filter(t => Number(t.school_id) === Number(activeSchoolId));
+      if (schoolTeachers.length === 0) {
+        teacherSel.innerHTML = '<option value="">کلاسی ثبت نشده</option>';
+      } else {
+        teacherSel.innerHTML = schoolTeachers.map(t =>
+          `<option value="${t.id}" ${Number(t.id) === Number(activeTeacherId) ? 'selected' : ''}>${escapeHtml(t.class_name || t.grade_level || 'کلاس')} — ${escapeHtml(t.name)}</option>`
+        ).join('');
+      }
+    }
+
+    async function onParentSchoolChange() {
+      const schoolId = Number(document.getElementById('parent-school-select')?.value || 0);
+      if (!schoolId) return;
+      activeSchoolId = schoolId;
+      localStorage.setItem('hamyar_selected_school_id', String(schoolId));
+
+      const schoolTeachers = teachers.filter(t => Number(t.school_id) === schoolId);
+      activeTeacherId = schoolTeachers[0] ? schoolTeachers[0].id : null;
+      if (activeTeacherId) localStorage.setItem('hamyar_selected_teacher_id', String(activeTeacherId));
+
+      populateParentSchoolClassSelectors();
+      applyActiveClassScope();
+      populateParentStudentDropdown();
+      unlockedParentStudentId = null;
+      updateParentPrivateAreasUI();
+      loadParentFormForCurrentSelection();
+      await loadBulletinAndMessagesData();
+      renderParentBulletinUI();
+      renderOnlineClassUI();
+    }
+
+    async function onParentTeacherChange() {
+      const teacherId = Number(document.getElementById('parent-teacher-select')?.value || 0);
+      if (!teacherId) return;
+      activeTeacherId = teacherId;
+      localStorage.setItem('hamyar_selected_teacher_id', String(teacherId));
+
+      applyActiveClassScope();
+      populateParentStudentDropdown();
+      unlockedParentStudentId = null;
+      updateParentPrivateAreasUI();
+      loadParentFormForCurrentSelection();
+      await loadBulletinAndMessagesData();
+      renderParentBulletinUI();
+      renderOnlineClassUI();
+    }
+
+    // ==================== PRINCIPAL PANEL LOGIC ====================
+    function switchPrincipalTab(tab) {
+      ['overview', 'students', 'teachers', 'settings'].forEach(t => {
+        const btn = document.getElementById(`prtab-${t}`);
+        const sec = document.getElementById(`principal-sub-${t}`);
+        if (!btn || !sec) return;
+        if (t === tab) {
+          btn.className = 'py-2.5 px-1 rounded-xl text-[10px] sm:text-xs font-extrabold bg-slate-800 text-amber-300 border border-slate-700/80 shadow-sm transition-all';
+          sec.classList.remove('hidden');
+        } else {
+          btn.className = 'py-2.5 px-1 rounded-xl text-[10px] sm:text-xs font-bold text-slate-400 hover:text-slate-200 transition-all';
+          sec.classList.add('hidden');
+        }
+      });
+      renderPrincipalPanel();
+    }
+
+    function getPrincipalSchoolStudents(schoolId) {
+      return allStudentsRaw.filter(st =>
+        Number(st.school_id) === Number(schoolId) ||
+        (st.school_id == null && Number(schoolId) === 1)
+      );
+    }
+
+    function getPrincipalSchoolTeachers(schoolId) {
+      return teachers.filter(t => Number(t.school_id) === Number(schoolId));
+    }
+
+    function renderPrincipalPanel() {
+      const school = (loggedInStaff && loggedInStaff.school) || getActiveSchoolObj();
+      if (!school) return;
+
+      const sStudents = getPrincipalSchoolStudents(school.id);
+      const sTeachers = getPrincipalSchoolTeachers(school.id);
+      const teacherIdSet = new Set(sTeachers.map(t => Number(t.id)));
+      const unassigned = sStudents.filter(st => !st.teacher_id || !teacherIdSet.has(Number(st.teacher_id)));
+
+      const todayIso = getDateInfoByOffset(0).iso;
+      const stIdSet = new Set(sStudents.map(s => Number(s.id)));
+      const todaySchoolLogs = allDailyLogsRaw.filter(l => l.log_date === todayIso && stIdSet.has(Number(l.student_id)));
+
+      const titleEl = document.getElementById('principal-school-title');
+      const subEl = document.getElementById('principal-meta-sub');
+      if (titleEl) titleEl.textContent = school.name;
+      if (subEl) subEl.textContent = `مدیر: ${school.principal_name} • ${toPersianDigits(sTeachers.length)} معلم • ${toPersianDigits(sStudents.length)} دانش‌آموز`;
+
+      const toSuperBtn = document.getElementById('btn-principal-to-superadmin');
+      if (toSuperBtn) {
+        if (loggedInStaff && loggedInStaff.isSuperadminPreview) toSuperBtn.classList.remove('hidden');
+        else toSuperBtn.classList.add('hidden');
+      }
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('pr-stat-students', toPersianDigits(sStudents.length));
+      setTxt('pr-stat-teachers', toPersianDigits(sTeachers.length));
+      setTxt('pr-stat-unassigned', toPersianDigits(unassigned.length));
+      setTxt('pr-stat-today-logs', toPersianDigits(todaySchoolLogs.length));
+
+      // Populate teacher dropdowns inside Principal Students tab
+      const tOpts = sTeachers.map(t => `<option value="${t.id}">${escapeHtml(t.class_name || t.grade_level || 'کلاس')} — ${escapeHtml(t.name)}</option>`).join('');
+      const impSel = document.getElementById('principal-import-teacher-select');
+      if (impSel) {
+        const prev = impSel.value;
+        impSel.innerHTML = `<option value="">فعلاً بدون معلم (بعداً کلاس‌بندی می‌کنم)</option>${tOpts}`;
+        if (prev) impSel.value = prev;
+      }
+      const singleSel = document.getElementById('pr-single-st-teacher');
+      if (singleSel) {
+        const prev = singleSel.value;
+        singleSel.innerHTML = `<option value="">بدون کلاس (در استخر مدرسه)</option>${tOpts}`;
+        if (prev) singleSel.value = prev;
+      }
+
+      // Overview per class
+      const ovEl = document.getElementById('principal-classes-overview');
+      if (ovEl) {
+        if (sTeachers.length === 0) {
+          ovEl.innerHTML = `<div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">هنوز معلمی ثبت نشده است. از تب «👨‍🏫 معلم‌ها» اولین معلم را با شماره موبایل اضافه کنید.</div>`;
+        } else {
+          ovEl.innerHTML = sTeachers.map(t => {
+            const cStudents = sStudents.filter(st => Number(st.teacher_id) === Number(t.id));
+            const cStIds = new Set(cStudents.map(s => Number(s.id)));
+            const cTodayLogs = todaySchoolLogs.filter(l => cStIds.has(Number(l.student_id))).length;
+            const cHws = allHomeworksRaw.filter(h => Number(h.teacher_id) === Number(t.id)).length;
+            const cExams = allExamsRaw.filter(e => Number(e.teacher_id) === Number(t.id)).length;
+            const pct = cStudents.length > 0 ? Math.round((cTodayLogs / cStudents.length) * 100) : 0;
+
+            return `
+              <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-white truncate">${escapeHtml(t.class_name || t.grade_level || 'کلاس')} — ${escapeHtml(t.name)}</div>
+                    <div class="text-[10px] text-slate-400 ltr-num mt-0.5">${escapeHtml(t.phone)}</div>
+                  </div>
+                  <button type="button" onclick="openAssignStudentsModal(${t.id})" class="px-2.5 py-1.5 rounded-xl bg-teal-600/20 hover:bg-teal-600/35 text-teal-300 border border-teal-500/35 text-[10px] font-extrabold shrink-0">
+                    👥 ${toPersianDigits(cStudents.length)} دانش‌آموز
+                  </button>
+                </div>
+                <div class="flex items-center flex-wrap gap-1.5 text-[10px]">
+                  <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">📝 گزارش امروز: ${toPersianDigits(cTodayLogs)}/${toPersianDigits(cStudents.length)} (${toPersianDigits(pct)}٪)</span>
+                  <span class="px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-bold">📚 تکالیف: ${toPersianDigits(cHws)}</span>
+                  <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">📄 آزمون‌ها: ${toPersianDigits(cExams)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // Teachers tab list
+      const tListEl = document.getElementById('principal-teachers-list');
+      setTxt('pr-teachers-count', `${toPersianDigits(sTeachers.length)} معلم`);
+      if (tListEl) {
+        if (sTeachers.length === 0) {
+          tListEl.innerHTML = `<div class="card-dark rounded-3xl p-6 text-center text-xs text-slate-400">هنوز معلمی برای این مدرسه ثبت نشده است.</div>`;
+        } else {
+          tListEl.innerHTML = sTeachers.map(t => {
+            const cCount = sStudents.filter(st => Number(st.teacher_id) === Number(t.id)).length;
+            return `
+              <div class="card-dark rounded-3xl p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-white truncate">${escapeHtml(t.name)}</div>
+                    <div class="text-[11px] text-amber-300 font-bold mt-0.5">کلاس ${escapeHtml(t.class_name || '')} (پایه ${escapeHtml(t.grade_level || 'پنجم')})</div>
+                    <div class="text-[11px] text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+                      <span>📱 <span class="ltr-num font-bold text-slate-200">${escapeHtml(t.phone)}</span></span>
+                      <span>•</span>
+                      <span>🔑 رمز: <span class="ltr-num font-bold text-teal-300">${escapeHtml(t.pin || '1234')}</span></span>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-xl bg-teal-500/15 text-teal-300 border border-teal-500/30 text-[11px] font-black shrink-0">${toPersianDigits(cCount)} نفر</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-800">
+                  <button type="button" onclick="openAssignStudentsModal(${t.id})" class="col-span-3 sm:col-span-1 py-2.5 px-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold active:scale-95 transition-all">
+                    👥 انتخاب دانش‌آموزان
+                  </button>
+                  <button type="button" onclick="resetTeacherPinByPrincipal(${t.id})" class="col-span-2 sm:col-span-1 py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[11px] font-bold active:scale-95">
+                    🔑 رمز: <span class="ltr-num">1234</span>
+                  </button>
+                  <button type="button" onclick="deleteTeacherByPrincipal(${t.id})" class="col-span-1 py-2 px-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-[11px] font-bold active:scale-95">
+                    🗑️ حذف
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // Settings fields
+      const sNameInp = document.getElementById('pr-set-school-name');
+      const pNameInp = document.getElementById('pr-set-principal-name');
+      if (sNameInp && document.activeElement !== sNameInp) sNameInp.value = school.name || '';
+      if (pNameInp && document.activeElement !== pNameInp) pNameInp.value = school.principal_name || '';
+
+      renderPrincipalStudentsDirectory();
+    }
+
+    function renderPrincipalStudentsDirectory() {
+      const school = (loggedInStaff && loggedInStaff.school) || getActiveSchoolObj();
+      const dirEl = document.getElementById('principal-students-directory');
+      const countEl = document.getElementById('pr-students-dir-count');
+      if (!school || !dirEl) return;
+
+      const q = (document.getElementById('pr-student-search')?.value || '').trim().toLowerCase();
+      const sStudents = getPrincipalSchoolStudents(school.id);
+      const sTeachers = getPrincipalSchoolTeachers(school.id);
+      const filtered = q ? sStudents.filter(st => (st.name || '').toLowerCase().includes(q)) : sStudents;
+
+      if (countEl) countEl.textContent = `${toPersianDigits(filtered.length)} نفر`;
+
+      if (filtered.length === 0) {
+        dirEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-500">دانش‌آموزی یافت نشد. لیست دانش‌آموزان را از بالا آپلود یا اضافه کنید.</div>`;
+        return;
+      }
+
+      dirEl.innerHTML = filtered.map((st, i) => {
+        const t = sTeachers.find(x => Number(x.id) === Number(st.teacher_id));
+        const classPill = t
+          ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-teal-500/15 text-teal-300 border border-teal-500/30">${escapeHtml(t.class_name || t.name)}</span>`
+          : `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">بدون کلاس</span>`;
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-extrabold text-slate-100 truncate">${toPersianDigits(i + 1)}. ${escapeHtml(st.name)}</div>
+              <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                ${classPill}
+                ${st.parent_phone ? `<span class="text-[10px] text-slate-400 ltr-num">📱 ${escapeHtml(st.parent_phone)}</span>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="resetSingleParentPin(${st.id})" class="px-2 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold" title="بازنشانی رمز ولی به 1234">رمز <span class="ltr-num">1234</span></button>
+              <button type="button" onclick="deleteStudentByPrincipal(${st.id})" class="px-2 py-1.5 rounded-xl bg-rose-950/70 text-rose-300 border border-rose-800/50 text-[10px] font-bold" title="حذف">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== EXCEL / CSV / PASTE IMPORTER FOR PRINCIPAL ====================
+    function extractStudentsFrom2DRows(rows) {
+      if (!rows || rows.length === 0) return [];
+      const cleanRows = rows
+        .map(r => (Array.isArray(r) ? r : [r]).map(c => String(c ?? '').trim()))
+        .filter(r => r.some(c => c !== ''));
+
+      if (cleanRows.length === 0) return [];
+
+      // Detect Persian/English SIDA headers in first 3 rows
+      let headerRowIdx = -1;
+      let fullNameCol = -1, firstNameCol = -1, lastNameCol = -1, phoneCol = -1;
+
+      for (let rIdx = 0; rIdx < Math.min(3, cleanRows.length); rIdx++) {
+        const row = cleanRows[rIdx];
+        row.forEach((cell, cIdx) => {
+          const h = cell.replace(/\s+/g, ' ').toLowerCase();
+          if ((h.includes('نام و نام خانوادگی') || h.includes('نام دانش') || h === 'full name' || h === 'fullname') && fullNameCol === -1) {
+            fullNameCol = cIdx; headerRowIdx = rIdx;
+          } else if ((h === 'نام' || h === 'نام کوچک' || h === 'first name') && firstNameCol === -1) {
+            firstNameCol = cIdx; headerRowIdx = rIdx;
+          } else if ((h.includes('خانوادگی') || h.includes('فامیل') || h === 'last name') && lastNameCol === -1) {
+            lastNameCol = cIdx; headerRowIdx = rIdx;
+          } else if ((h.includes('موبایل') || h.includes('تلفن') || h.includes('همراه') || h.includes('تماس') || h.includes('phone')) && phoneCol === -1) {
+            phoneCol = cIdx;
+          }
+        });
+        if (headerRowIdx !== -1) break;
+      }
+
+      const startIdx = headerRowIdx >= 0 ? headerRowIdx + 1 : 0;
+      const parsed = [];
+
+      for (let i = startIdx; i < cleanRows.length; i++) {
+        const row = cleanRows[i];
+        let name = '';
+        let phone = '';
+
+        if (firstNameCol >= 0 && lastNameCol >= 0) {
+          name = `${row[firstNameCol] || ''} ${row[lastNameCol] || ''}`.trim();
+        } else if (fullNameCol >= 0) {
+          name = (row[fullNameCol] || '').trim();
+        } else {
+          // Heuristic: pick first non-numeric cell (or join first two Persian text cells if no headers)
+          const textCells = row.filter(c => c && !/^\d+$/.test(normalizeDigits(c)));
+          if (textCells.length >= 2 && textCells[0].split(' ').length === 1 && textCells[1].split(' ').length <= 2 && !/^09\d{9}$/.test(normalizePhone(textCells[1]))) {
+            name = `${textCells[0]} ${textCells[1]}`.trim();
+          } else if (textCells.length >= 1) {
+            name = textCells[0].trim();
+          }
+        }
+
+        if (phoneCol >= 0) {
+          phone = normalizePhone(row[phoneCol] || '');
+        } else {
+          const foundPhone = row.find(c => /^09\d{9}$/.test(normalizePhone(c)));
+          if (foundPhone) phone = normalizePhone(foundPhone);
+        }
+
+        if (name && name.length >= 2 && !['نام', 'نام و نام خانوادگی', 'ردیف'].includes(name)) {
+          parsed.push({ name, parent_phone: /^09\d{9}$/.test(phone) ? phone : '' });
+        }
+      }
+      return parsed;
+    }
+
+    function showPrincipalImportPreview(items) {
+      principalImportBuffer = items;
+      const box = document.getElementById('principal-import-preview-box');
+      const countEl = document.getElementById('principal-import-count');
+      const listEl = document.getElementById('principal-import-list');
+      if (!box || !countEl || !listEl) return;
+
+      if (!items || items.length === 0) {
+        box.classList.add('hidden');
+        showToast('هیچ نام دانش‌آموزی در فایل/متن شناسایی نشد', 'error');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      countEl.textContent = `✅ ${toPersianDigits(items.length)} دانش‌آموز آماده ثبت`;
+      listEl.innerHTML = items.slice(0, 50).map((it, idx) =>
+        `<div class="flex items-center justify-between bg-slate-900/90 rounded-lg px-2.5 py-1">
+          <span>${toPersianDigits(idx + 1)}. ${escapeHtml(it.name)}</span>
+          ${it.parent_phone ? `<span class="text-slate-400 ltr-num">${escapeHtml(it.parent_phone)}</span>` : ''}
+        </div>`
+      ).join('') + (items.length > 50 ? `<div class="text-center text-slate-400 py-1">و ${toPersianDigits(items.length - 50)} نفر دیگر...</div>` : '');
+    }
+
+    function clearPrincipalImportPreview() {
+      principalImportBuffer = [];
+      const box = document.getElementById('principal-import-preview-box');
+      if (box) box.classList.add('hidden');
+      const inp = document.getElementById('principal-excel-file');
+      if (inp) inp.value = '';
+    }
+
+    async function handlePrincipalStudentFileUpload(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+
+      try {
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if ((ext === 'xlsx' || ext === 'xls') && typeof window.XLSX !== 'undefined') {
+          const buf = await file.arrayBuffer();
+          const wb = window.XLSX.read(buf, { type: 'array' });
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = window.XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+          showPrincipalImportPreview(extractStudentsFrom2DRows(rows));
+        } else {
+          const text = await file.text();
+          const rows = text.split(/\r?\n/).map(line => line.split(/[\t,;،]/));
+          showPrincipalImportPreview(extractStudentsFrom2DRows(rows));
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در خواندن فایل: می‌توانید لیست را مستقیم کپی-پیست کنید', 'error');
+      }
+    }
+
+    function parsePrincipalPastedStudents() {
+      const text = (document.getElementById('principal-paste-students')?.value || '').trim();
+      if (!text) {
+        showToast('ابتدا لیست اسامی دانش‌آموزان را در کادر کپی کنید', 'error');
+        return;
+      }
+      const rows = text.split(/\r?\n/).map(line => line.split(/[\t,;،]/));
+      showPrincipalImportPreview(extractStudentsFrom2DRows(rows));
+    }
+
+    async function confirmPrincipalImportStudents() {
+      const school = loggedInStaff && loggedInStaff.school;
+      if (!school || principalImportBuffer.length === 0) return;
+
+      const assignTid = Number(document.getElementById('principal-import-teacher-select')?.value || 0) || null;
+      const existingNames = new Set(getPrincipalSchoolStudents(school.id).map(s => (s.name || '').trim()));
+      const rowsToInsert = principalImportBuffer
+        .filter(it => !existingNames.has(it.name.trim()))
+        .map(it => ({
+          name: it.name.trim(),
+          parent_pin: '1234',
+          school_id: school.id,
+          teacher_id: assignTid,
+          parent_phone: it.parent_phone || null
+        }));
+
+      if (rowsToInsert.length === 0) {
+        showToast('همه این اسامی قبلاً در مدرسه ثبت شده‌اند', 'info');
+        return;
+      }
+
+      setLoading(true, `در حال ثبت ${toPersianDigits(rowsToInsert.length)} دانش‌آموز...`);
+      try {
+        for (let i = 0; i < rowsToInsert.length; i += 100) {
+          const { error } = await sb.from('students').insert(rowsToInsert.slice(i, i + 100));
+          if (error) throw error;
+        }
+        clearPrincipalImportPreview();
+        const pasteEl = document.getElementById('principal-paste-students');
+        if (pasteEl) pasteEl.value = '';
+        await refreshAllData(false);
+        showToast(`✅ ${toPersianDigits(rowsToInsert.length)} دانش‌آموز با موفقیت ثبت شدند!`);
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در ثبت لیست دانش‌آموزان: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function addSingleStudentByPrincipal() {
+      const school = loggedInStaff && loggedInStaff.school;
+      if (!school) return;
+      const name = (document.getElementById('pr-single-st-name')?.value || '').trim();
+      const tid = Number(document.getElementById('pr-single-st-teacher')?.value || 0) || null;
+      if (!name) {
+        showToast('نام دانش‌آموز را وارد کنید', 'error');
+        return;
+      }
+      setLoading(true, 'در حال افزودن دانش‌آموز...');
+      try {
+        const { error } = await sb.from('students').insert({
+          name,
+          parent_pin: '1234',
+          school_id: school.id,
+          teacher_id: tid
+        });
+        if (error) throw error;
+        document.getElementById('pr-single-st-name').value = '';
+        await refreshAllData(false);
+        showToast('دانش‌آموز به مدرسه اضافه شد');
+      } catch (err) {
+        showToast('خطا در افزودن دانش‌آموز: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function deleteStudentByPrincipal(studentId) {
+      if (!confirm('این دانش‌آموز از لیست مدرسه حذف شود؟')) return;
+      setLoading(true, 'در حال حذف دانش‌آموز...');
+      try {
+        const { error } = await sb.from('students').delete().eq('id', studentId);
+        if (error) throw error;
+        await refreshAllData(false);
+        showToast('دانش‌آموز حذف شد');
+      } catch (err) {
+        showToast('خطا در حذف دانش‌آموز: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ==================== REGISTER TEACHERS BY PHONE & ASSIGN STUDENTS ====================
+    async function registerTeacherByPrincipal() {
+      const school = loggedInStaff && loggedInStaff.school;
+      if (!school) return;
+
+      const name = (document.getElementById('pr-new-t-name')?.value || '').trim();
+      const phone = normalizePhone(document.getElementById('pr-new-t-phone')?.value || '');
+      const className = (document.getElementById('pr-new-t-class')?.value || '').trim();
+      const gradeLevel = document.getElementById('pr-new-t-grade')?.value || 'پنجم';
+      const pin = normalizeDigits(document.getElementById('pr-new-t-pin')?.value || '1234');
+
+      if (!name) { showToast('نام معلم را وارد کنید', 'error'); return; }
+      if (!/^09\d{9}$/.test(phone)) { showToast('شماره موبایل ۱۱ رقمی معتبر وارد کنید (با شروع 09)', 'error'); return; }
+      if (!/^\d{4,6}$/.test(pin)) { showToast('رمز ورود باید ۴ تا ۶ رقم باشد', 'error'); return; }
+
+      setLoading(true, 'در حال ثبت معلم جدید...');
+      try {
+        const { data, error } = await sb.from('teachers').insert({
+          school_id: school.id,
+          name,
+          phone,
+          pin,
+          class_name: className || gradeLevel,
+          grade_level: gradeLevel
+        }).select().single();
+        if (error) throw error;
+
+        document.getElementById('pr-new-t-name').value = '';
+        document.getElementById('pr-new-t-phone').value = '';
+        document.getElementById('pr-new-t-class').value = '';
+        document.getElementById('pr-new-t-pin').value = '1234';
+
+        await refreshAllData(false);
+        showToast(`✅ ${name} ثبت شد! حالا می‌توانید دانش‌آموزان کلاسش را انتخاب کنید.`);
+        if (data && data.id) openAssignStudentsModal(data.id);
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در ثبت معلم (شاید این شماره قبلاً ثبت شده باشد): ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function resetTeacherPinByPrincipal(teacherId) {
+      setLoading(true, 'در حال بازنشانی رمز معلم...');
+      try {
+        const { error } = await sb.from('teachers').update({ pin: '1234' }).eq('id', teacherId);
+        if (error) throw error;
+        await refreshAllData(false);
+        showToast('رمز ورود معلم به 1234 بازنشانی شد');
+      } catch (err) {
+        showToast('خطا در بازنشانی رمز معلم', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function deleteTeacherByPrincipal(teacherId) {
+      const t = teachers.find(x => Number(x.id) === Number(teacherId));
+      if (!t || !confirm(`آیا معلم «${t.name}» حذف شود؟ (دانش‌آموزانش حذف نمی‌شوند و بدون کلاس می‌شوند)`)) return;
+      setLoading(true, 'در حال حذف معلم...');
+      try {
+        await sb.from('students').update({ teacher_id: null }).eq('teacher_id', teacherId);
+        const { error } = await sb.from('teachers').delete().eq('id', teacherId);
+        if (error) throw error;
+        await refreshAllData(false);
+        showToast('معلم حذف شد');
+      } catch (err) {
+        showToast('خطا در حذف معلم: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function openAssignStudentsModal(teacherId) {
+      const school = loggedInStaff && loggedInStaff.school;
+      const t = teachers.find(x => Number(x.id) === Number(teacherId));
+      if (!school || !t) return;
+
+      assignTargetTeacherId = t.id;
+      assignFilterMode = 'all';
+      const sStudents = getPrincipalSchoolStudents(school.id);
+      assignSelectedIds = new Set(
+        sStudents.filter(st => Number(st.teacher_id) === Number(t.id)).map(st => Number(st.id))
+      );
+
+      document.getElementById('assign-modal-title').textContent = `دانش‌آموزان کلاس ${t.class_name || t.grade_level || ''} — ${t.name}`;
+      document.getElementById('assign-student-search').value = '';
+      setAssignFilter('all');
+
+      const modal = document.getElementById('modal-assign-students');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAssignStudentsModal() {
+      const modal = document.getElementById('modal-assign-students');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      assignTargetTeacherId = null;
+    }
+
+    function setAssignFilter(mode) {
+      assignFilterMode = mode;
+      ['all', 'unassigned', 'mine'].forEach(f => {
+        const btn = document.getElementById(`afilter-${f}`);
+        if (!btn) return;
+        btn.className = f === mode
+          ? 'px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-teal-600 text-white'
+          : 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-950 text-slate-300 border border-slate-800';
+      });
+      renderAssignStudentsChecklist();
+    }
+
+    function getFilteredAssignStudents() {
+      const school = loggedInStaff && loggedInStaff.school;
+      if (!school) return [];
+      const q = (document.getElementById('assign-student-search')?.value || '').trim().toLowerCase();
+      const sStudents = getPrincipalSchoolStudents(school.id);
+      return sStudents.filter(st => {
+        if (q && !(st.name || '').toLowerCase().includes(q)) return false;
+        const sid = Number(st.id);
+        if (assignFilterMode === 'unassigned') return !st.teacher_id || Number(st.teacher_id) === Number(assignTargetTeacherId);
+        if (assignFilterMode === 'mine') return assignSelectedIds.has(sid);
+        return true;
+      });
+    }
+
+    function toggleAssignStudent(studentId) {
+      const sid = Number(studentId);
+      if (assignSelectedIds.has(sid)) assignSelectedIds.delete(sid);
+      else assignSelectedIds.add(sid);
+      renderAssignStudentsChecklist();
+    }
+
+    function bulkSelectAssignStudents(selectAll) {
+      const list = getFilteredAssignStudents();
+      list.forEach(st => {
+        const sid = Number(st.id);
+        if (selectAll) assignSelectedIds.add(sid);
+        else assignSelectedIds.delete(sid);
+      });
+      renderAssignStudentsChecklist();
+    }
+
+    function renderAssignStudentsChecklist() {
+      const school = loggedInStaff && loggedInStaff.school;
+      const listEl = document.getElementById('assign-students-checklist');
+      const countEl = document.getElementById('assign-selected-count');
+      if (!school || !listEl) return;
+
+      const sTeachers = getPrincipalSchoolTeachers(school.id);
+      const filtered = getFilteredAssignStudents();
+      if (countEl) countEl.textContent = `${toPersianDigits(assignSelectedIds.size)} نفر انتخاب شده`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">دانش‌آموزی برای انتخاب وجود ندارد. ابتدا از تب «📥 دانش‌آموزان» لیست مدرسه را آپلود کنید.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(st => {
+        const sid = Number(st.id);
+        const checked = assignSelectedIds.has(sid);
+        const otherT = (st.teacher_id && Number(st.teacher_id) !== Number(assignTargetTeacherId))
+          ? sTeachers.find(x => Number(x.id) === Number(st.teacher_id))
+          : null;
+
+        return `
+          <div onclick="toggleAssignStudent(${sid})" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border cursor-pointer transition-all ${checked ? 'bg-teal-950/60 border-teal-500/60' : 'bg-slate-950 border-slate-800 hover:bg-slate-900'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-5 h-5 rounded-md border flex items-center justify-center text-xs font-black shrink-0 ${checked ? 'bg-teal-500 border-teal-400 text-slate-950' : 'border-slate-600 text-transparent'}">✓</span>
+              <span class="text-xs font-extrabold ${checked ? 'text-white' : 'text-slate-200'} truncate">${escapeHtml(st.name)}</span>
+            </div>
+            ${otherT ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">فعلاً: ${escapeHtml(otherT.class_name || otherT.name)}</span>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveAssignedStudentsForTeacher() {
+      const school = loggedInStaff && loggedInStaff.school;
+      if (!school || !assignTargetTeacherId) return;
+
+      const sStudents = getPrincipalSchoolStudents(school.id);
+      const prevIds = new Set(sStudents.filter(st => Number(st.teacher_id) === Number(assignTargetTeacherId)).map(st => Number(st.id)));
+      const toAssign = Array.from(assignSelectedIds).filter(id => !prevIds.has(id));
+      const toUnassign = Array.from(prevIds).filter(id => !assignSelectedIds.has(id));
+
+      setLoading(true, 'در حال ذخیره کلاس‌بندی دانش‌آموزان...');
+      try {
+        if (toAssign.length > 0) {
+          const { error } = await sb.from('students').update({ teacher_id: assignTargetTeacherId }).in('id', toAssign);
+          if (error) throw error;
+        }
+        if (toUnassign.length > 0) {
+          const { error } = await sb.from('students').update({ teacher_id: null }).in('id', toUnassign);
+          if (error) throw error;
+        }
+        closeAssignStudentsModal();
+        await refreshAllData(false);
+        showToast(`✅ کلاس‌بندی ذخیره شد (${toPersianDigits(assignSelectedIds.size)} دانش‌آموز)`);
+      } catch (err) {
+        showToast('خطا در ذخیره کلاس‌بندی: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function savePrincipalSchoolSettings() {
+      const school = loggedInStaff && loggedInStaff.school;
+      if (!school) return;
+
+      const name = (document.getElementById('pr-set-school-name')?.value || '').trim();
+      const principalName = (document.getElementById('pr-set-principal-name')?.value || '').trim();
+      const newPin = normalizeDigits(document.getElementById('pr-set-principal-pin')?.value || '');
+
+      if (!name || !principalName) {
+        showToast('نام مدرسه و نام مدیر نمی‌تواند خالی باشد', 'error');
+        return;
+      }
+      if (newPin && !/^\d{4,6}$/.test(newPin)) {
+        showToast('رمز جدید باید ۴ تا ۶ رقم باشد', 'error');
+        return;
+      }
+
+      const payload = { name, principal_name: principalName };
+      if (newPin) payload.principal_pin = newPin;
+
+      setLoading(true, 'در حال ذخیره تنظیمات مدرسه...');
+      try {
+        const { error } = await sb.from('schools').update(payload).eq('id', school.id);
+        if (error) throw error;
+        document.getElementById('pr-set-principal-pin').value = '';
+        await refreshAllData(false);
+        showToast('تنظیمات مدرسه ذخیره شد');
+      } catch (err) {
+        showToast('خطا در ذخیره تنظیمات: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ==================== SUPERADMIN PANEL (50 SCHOOLS OWNER) ====================
+    function renderSuperadminPanel() {
+      const listEl = document.getElementById('superadmin-schools-list');
+      const countEl = document.getElementById('sa-schools-count');
+      if (!listEl) return;
+      if (countEl) countEl.textContent = `${toPersianDigits(schools.length)} مدرسه`;
+
+      if (schools.length === 0) {
+        listEl.innerHTML = `<div class="card-dark rounded-3xl p-6 text-center text-xs text-slate-400">هنوز مدرسه‌ای ثبت نشده است.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = schools.map(sc => {
+        const tCount = teachers.filter(t => Number(t.school_id) === Number(sc.id)).length;
+        const stCount = getPrincipalSchoolStudents(sc.id).length;
+        const isActive = sc.is_active !== false;
+        return `
+          <div class="card-dark rounded-3xl p-4 space-y-2.5 ${isActive ? '' : 'opacity-65 border-rose-800/50'}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-white truncate">🏫 ${escapeHtml(sc.name)}</div>
+                <div class="text-[11px] text-amber-300 font-bold mt-0.5">مدیر: ${escapeHtml(sc.principal_name)}</div>
+                <div class="text-[11px] text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+                  <span>📱 <span class="ltr-num font-bold text-slate-200">${escapeHtml(sc.principal_phone)}</span></span>
+                  <span>•</span>
+                  <span>🔑 <span class="ltr-num font-bold text-teal-300">${escapeHtml(sc.principal_pin || '1234')}</span></span>
+                </div>
+              </div>
+              <div class="flex flex-col items-end gap-1 shrink-0 text-[10px]">
+                <span class="px-2 py-0.5 rounded-lg bg-teal-500/15 text-teal-300 border border-teal-500/30 font-bold">${toPersianDigits(tCount)} معلم • ${toPersianDigits(stCount)} دانش‌آموز</span>
+                <span class="px-2 py-0.5 rounded-lg font-bold ${isActive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">${isActive ? 'فعال' : 'غیرفعال'}</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-800">
+              <button type="button" onclick="openSchoolAsPrincipalBySuperadmin(${sc.id})" class="py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/35 text-[11px] font-extrabold active:scale-95">
+                👁️ مدیریت مدرسه
+              </button>
+              <button type="button" onclick="resetPrincipalPinBySuperadmin(${sc.id})" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold active:scale-95">
+                🔑 رمز <span class="ltr-num">1234</span>
+              </button>
+              <button type="button" onclick="toggleSchoolActiveBySuperadmin(${sc.id})" class="py-2 rounded-xl ${isActive ? 'bg-rose-950/70 text-rose-300 border-rose-800/60' : 'bg-emerald-950/70 text-emerald-300 border-emerald-800/60'} border text-[11px] font-bold active:scale-95">
+                ${isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function createSchoolBySuperadmin() {
+      const name = (document.getElementById('sa-school-name')?.value || '').trim();
+      const principalName = (document.getElementById('sa-principal-name')?.value || '').trim();
+      const principalPhone = normalizePhone(document.getElementById('sa-principal-phone')?.value || '');
+      const principalPin = normalizeDigits(document.getElementById('sa-principal-pin')?.value || '1234');
+
+      if (!name || !principalName) { showToast('نام مدرسه و نام مدیر را وارد کنید', 'error'); return; }
+      if (!/^09\d{9}$/.test(principalPhone)) { showToast('شماره موبایل ۱۱ رقمی معتبر برای مدیر وارد کنید', 'error'); return; }
+      if (!/^\d{4,6}$/.test(principalPin)) { showToast('رمز ورود باید ۴ تا ۶ رقم باشد', 'error'); return; }
+
+      setLoading(true, 'در حال ثبت مدرسه جدید...');
+      try {
+        const { error } = await sb.from('schools').insert({
+          name,
+          principal_name: principalName,
+          principal_phone: principalPhone,
+          principal_pin: principalPin,
+          is_active: true
+        });
+        if (error) throw error;
+
+        document.getElementById('sa-school-name').value = '';
+        document.getElementById('sa-principal-name').value = '';
+        document.getElementById('sa-principal-phone').value = '';
+        document.getElementById('sa-principal-pin').value = '1234';
+        await refreshAllData(false);
+        showToast(`🏫 مدرسه «${name}» ثبت شد! مدیر می‌تواند با شماره ${principalPhone} وارد شود.`);
+      } catch (err) {
+        showToast('خطا در ثبت مدرسه: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function openSchoolAsPrincipalBySuperadmin(schoolId) {
+      const sc = schools.find(s => Number(s.id) === Number(schoolId));
+      if (!sc) return;
+      loggedInStaff = { ...loggedInStaff, role: 'principal', school: sc, isSuperadminPreview: true };
+      activeSchoolId = sc.id;
+      switchMode('principal');
+    }
+
+    async function openOwnerOwnTeacherClass() {
+      const firstTeacher = teachers[0];
+      if (firstTeacher) {
+        activeSchoolId = firstTeacher.school_id;
+        activeTeacherId = firstTeacher.id;
+      }
+      loggedInStaff = { role: 'superadmin', phone: superadminPhone };
+      isTeacherUnlocked = true;
+      setLoading(true, 'در حال باز کردن کلاس خودم...');
+      try { await refreshAllData(false); } finally { setLoading(false); }
+      switchMode('teacher');
+    }
+
+    async function resetPrincipalPinBySuperadmin(schoolId) {
+      setLoading(true, 'در حال بازنشانی رمز مدیر...');
+      try {
+        const { error } = await sb.from('schools').update({ principal_pin: '1234' }).eq('id', schoolId);
+        if (error) throw error;
+        await refreshAllData(false);
+        showToast('رمز مدیر به 1234 بازنشانی شد');
+      } catch (err) {
+        showToast('خطا در بازنشانی رمز مدیر', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function toggleSchoolActiveBySuperadmin(schoolId) {
+      const sc = schools.find(s => Number(s.id) === Number(schoolId));
+      if (!sc) return;
+      const next = sc.is_active === false;
+      setLoading(true, 'در حال تغییر وضعیت مدرسه...');
+      try {
+        const { error } = await sb.from('schools').update({ is_active: next }).eq('id', schoolId);
+        if (error) throw error;
+        await refreshAllData(false);
+        showToast(next ? 'مدرسه فعال شد' : 'مدرسه غیرفعال شد');
+      } catch (err) {
+        showToast('خطا در تغییر وضعیت مدرسه', 'error');
       } finally {
         setLoading(false);
       }
