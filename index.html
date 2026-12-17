@@ -8822,5 +8822,1491 @@
 
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
+
+  <!-- ==================== HAMYAR PRO PLUGIN (v2.0) ==================== -->
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+<script>
+(function () {
+  // ==================== 1. CONFIG & STATE ====================
+  const SLEEP_TIME_OPTIONS = [
+    { value: '', label: '-- انتخاب ساعت خوابیدن --' },
+    { value: '20:00', label: '۲۰:۰۰ (۸ شب)' },
+    { value: '20:30', label: '۲۰:۳۰ (۸:۳۰ شب)' },
+    { value: '21:00', label: '۲۱:۰۰ (۹ شب)' },
+    { value: '21:30', label: '۲۱:۳۰ (۹:۳۰ شب)' },
+    { value: '22:00', label: '۲۲:۰۰ (۱۰ شب)' },
+    { value: '22:30', label: '۲۲:۳۰ (۱۰:۳۰ شب)' },
+    { value: '23:00', label: '۲۳:۰۰ (۱۱ شب)' },
+    { value: '23:30', label: '۲۳:۳۰ (۱۱:۳۰ شب) ⚠️' },
+    { value: '00:00', label: '۰۰:۰۰ (۱۲ شب) ⚠️' },
+    { value: '00:30', label: '۰۰:۳۰ (۱۲:۳۰ بامداد) ⚠️' },
+    { value: '01:00', label: '۰۱:۰۰ (۱ بامداد) ⚠️' },
+    { value: '01:30', label: '۰۱:۳۰ (۱:۳۰ بامداد) ⚠️' },
+    { value: '02:00', label: '۰۲:۰۰ (۲ بامداد) ⚠️' },
+    { value: '02:30', label: '۰۲:۳۰ (۲:۳۰ بامداد) ⚠️' },
+    { value: '03:00', label: '۰۳:۰۰ (۳ بامداد) ⚠️' },
+    { value: '03:30', label: '۰۳:۳۰ (۳:۳۰ بامداد) ⚠️' },
+    { value: '04:00', label: '۰۴:۰۰ (۴ بامداد) ⚠️' }
+  ];
+
+  const LATE_SLEEP_SET = new Set([
+    '23:30', '00:00', '00:30', '01:00', '01:30',
+    '02:00', '02:30', '03:00', '03:30', '04:00'
+  ]);
+
+  const TEACHER_MEDAL_CATALOG = [
+    { id: 'star_effort', icon: '⭐', title: 'ستاره تلاش هفته', color: 'bg-amber-500/20 text-amber-200 border-amber-400/40' },
+    { id: 'neat_hand', icon: '👑', title: 'خوش‌خط و منظم', color: 'bg-teal-500/20 text-teal-200 border-teal-400/40' },
+    { id: 'fast_growth', icon: '🚀', title: 'پیشرفت فوق‌العاده', color: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40' },
+    { id: 'top_ethics', icon: '🤝', title: 'اخلاق و همکاری برتر', color: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40' }
+  ];
+
+  const HW_QUICK_REPLIES = [
+    'عالی و منظم 👏',
+    'آفرین به تلاشت 🌟',
+    'عکس تاره، دوباره بفرست 📸',
+    'خوش‌خط‌تر بنویس ✍️',
+    'نقص داره، دوباره چک کن 🔁'
+  ];
+
+  const EXAM_QUICK_REPLIES = [
+    'آفرین! عالی و دقیق بود 👏',
+    'خوب بود، موارد مشخص‌شده را مرور کن 👍',
+    'عکس برگه واضح نیست، دوباره بفرست 📸',
+    'در محاسبات دقت بیشتری داشته باش ✍️'
+  ];
+
+  let formSleepTime = '';
+  let teacherStudentMedals = {}; // { [studentId]: ['star_effort', ...] }
+  let expandedMonitorIds = new Set();
+  let analyticsWarningsExpanded = false;
+  let analyticsMedalsExpanded = false;
+  let hwRapidOnlyUnreviewed = true;
+  let hwRapidActiveHwId = null;
+  let hwPreviewRotation = 0;
+  let lightboxRotation = 0;
+
+  // ==================== 2. SLEEP TAG & CLIPBOARD HELPERS ====================
+  function isLateSleepTime(val) {
+    return LATE_SLEEP_SET.has(String(val || '').trim());
+  }
+
+  function extractSleepTime(log) {
+    if (!log) return '';
+    if (log.sleep_time) return String(log.sleep_time).trim();
+    const m = String(log.extra_note || '').match(/\[خواب:(\d{2}:\d{2})\]/);
+    return m ? m[1] : '';
+  }
+
+  function stripSleepTag(note) {
+    return String(note || '').replace(/\s*\|?\s*\[خواب:\d{2}:\d{2}\]/g, '').trim();
+  }
+
+  function packNoteWithSleep(cleanNote, sleepVal) {
+    const clean = stripSleepTag(cleanNote);
+    if (!sleepVal) return clean;
+    return clean ? `${clean} | [خواب:${sleepVal}]` : `[خواب:${sleepVal}]`;
+  }
+
+  async function copyTextSafe(text, successMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast(successMsg || 'متن با موفقیت کپی شد');
+    } catch (_) {
+      showToast('امکان کپی خودکار نبود', 'error');
+    }
+  }
+
+  // ==================== 3. HEIC & IMAGE UPLOAD FIX ====================
+  function isHeicFile(file) {
+    const name = String(file?.name || '').toLowerCase();
+    const type = String(file?.type || '').toLowerCase();
+    return name.endsWith('.heic') || name.endsWith('.heif') || type.includes('heic') || type.includes('heif');
+  }
+
+  function isLikelyImageFile(file) {
+    if (!file) return false;
+    const type = String(file.type || '').toLowerCase();
+    const name = String(file.name || '').toLowerCase();
+    return type.startsWith('image/') || isHeicFile(file) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(name);
+  }
+
+  async function decodeImageSource(blob) {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bmp = await createImageBitmap(blob);
+        return { source: bmp, width: bmp.width, height: bmp.height, close: () => bmp.close && bmp.close() };
+      } catch (_) {}
+    }
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        resolve({ source: img, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height, close: () => URL.revokeObjectURL(url) });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('DECODE_FAILED'));
+      };
+      img.src = url;
+    });
+  }
+
+  async function convertBlobViaHeic2Any(fileOrBlob) {
+    if (typeof window.heic2any !== 'function') {
+      throw new Error('مبدل عکس آیفون لود نشد؛ لطفاً اینترنت را چک کنید یا از عکس اسکرین‌شات بگیرید.');
+    }
+    const res = await window.heic2any({ blob: fileOrBlob, toType: 'image/jpeg', quality: 0.78 });
+    return Array.isArray(res) ? res[0] : res;
+  }
+
+  async function renderToJpegBlob(decoded, maxDim, quality) {
+    let w = decoded.width;
+    let h = decoded.height;
+    if (w > maxDim || h > maxDim) {
+      if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+      else { w = Math.round((w * maxDim) / h); h = maxDim; }
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(decoded.source, 0, 0, w, h);
+    return new Promise((resolve) => canvas.toBlob(b => resolve(b), 'image/jpeg', quality));
+  }
+
+  async function prepareUniversalJpeg(file, isHomeworkMode) {
+    let workingBlob = file;
+    let triedHeic = false;
+
+    if (isHeicFile(file)) {
+      workingBlob = await convertBlobViaHeic2Any(file);
+      triedHeic = true;
+    }
+
+    let decoded;
+    try {
+      decoded = await decodeImageSource(workingBlob);
+    } catch (_) {
+      if (!triedHeic) {
+        try {
+          workingBlob = await convertBlobViaHeic2Any(file);
+          decoded = await decodeImageSource(workingBlob);
+        } catch (__) {
+          throw new Error('فرمت این عکس (احتمالاً آیفون/HEIC) قابل خواندن نبود. لطفاً از صفحه عکس اسکرین‌شات بگیرید و ارسال کنید.');
+        }
+      } else {
+        throw new Error('تبدیل عکس آیفون انجام نشد. لطفاً از عکس اسکرین‌شات بگیرید و ارسال کنید.');
+      }
+    }
+
+    try {
+      let blob;
+      if (isHomeworkMode) {
+        blob = await renderToJpegBlob(decoded, 1280, 0.65);
+        if (blob && blob.size > 210 * 1024) blob = await renderToJpegBlob(decoded, 1150, 0.50);
+        if (blob && blob.size > 230 * 1024) blob = await renderToJpegBlob(decoded, 1000, 0.44);
+      } else {
+        blob = await renderToJpegBlob(decoded, 1600, 0.74);
+      }
+      if (!blob) throw new Error('خطا در ساخت تصویر فشرده');
+      return { blob, ext: 'jpg', contentType: 'image/jpeg' };
+    } finally {
+      if (decoded && decoded.close) decoded.close();
+    }
+  }
+
+  window.compressHomeworkImage = async function (file) {
+    return await prepareUniversalJpeg(file, true);
+  };
+
+  window.compressImageIfNeeded = async function (file) {
+    const isPdf = (file.type === 'application/pdf') || /\.pdf$/i.test(file.name || '');
+    if (isPdf) {
+      return { blob: file, ext: 'pdf', contentType: 'application/pdf' };
+    }
+    if (!isLikelyImageFile(file)) {
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+      return { blob: file, ext, contentType: file.type || 'application/octet-stream' };
+    }
+    return await prepareUniversalJpeg(file, false);
+  };
+
+  window.uploadHomeworkPhotos = async function (fileList, folderPrefix) {
+    const filesArr = Array.from(fileList || []);
+    if (filesArr.length > 4) {
+      throw new Error('برای هر تکلیف حداکثر ۴ عکس می‌توانید هم‌زمان انتخاب کنید.');
+    }
+    const uploaded = [];
+    for (let i = 0; i < filesArr.length; i++) {
+      const file = filesArr[i];
+      if (!isLikelyImageFile(file)) {
+        throw new Error(`فایل «${file.name}» تصویر نیست. لطفاً عکس دفتر را انتخاب کنید.`);
+      }
+      const prepared = await window.compressHomeworkImage(file);
+      const rand = Math.random().toString(36).slice(2, 8);
+      const cleanPath = `${folderPrefix}/hw_${Date.now()}_${i}_${rand}.jpg`;
+
+      const { error: upErr } = await sb.storage
+        .from('exams')
+        .upload(cleanPath, prepared.blob, {
+          contentType: 'image/jpeg',
+          upsert: false
+        });
+      if (upErr) throw upErr;
+
+      const { data: urlData } = sb.storage.from('exams').getPublicUrl(cleanPath);
+      uploaded.push({
+        name: `photo_${i + 1}.jpg`,
+        path: cleanPath,
+        url: urlData.publicUrl,
+        type: 'image/jpeg',
+        size: prepared.blob.size
+      });
+    }
+    return uploaded;
+  };
+
+  // Lock submit buttons until upload completes 100%
+  const origSubmitStudentHomework = window.submitStudentHomework;
+  window.submitStudentHomework = async function (hwId) {
+    const btn = document.querySelector(`button[onclick="submitStudentHomework(${hwId})"]`);
+    if (btn) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.classList.add('opacity-50', 'pointer-events-none');
+    }
+    try {
+      await origSubmitStudentHomework(hwId);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'pointer-events-none');
+      }
+    }
+  };
+
+  const origSubmitStudentExamAnswer = window.submitStudentExamAnswer;
+  window.submitStudentExamAnswer = async function (examId) {
+    const btn = document.querySelector(`button[onclick="submitStudentExamAnswer(${examId})"]`);
+    if (btn) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.classList.add('opacity-50', 'pointer-events-none');
+    }
+    try {
+      await origSubmitStudentExamAnswer(examId);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'pointer-events-none');
+      }
+    }
+  };
+
+  // ==================== 4. TEACHER MEDALS (PERSISTED IN APP_SETTINGS) ====================
+  async function loadTeacherMedals() {
+    try {
+      const { data } = await sb
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'teacher_student_medals')
+        .maybeSingle();
+      if (data && data.value) {
+        const parsed = JSON.parse(data.value);
+        if (parsed && typeof parsed === 'object') teacherStudentMedals = parsed;
+      }
+    } catch (_) {}
+  }
+
+  function getTeacherMedalsForStudent(studentId) {
+    const arr = teacherStudentMedals[String(studentId)];
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  window.toggleTeacherMedalForStudent = async function (studentId, medalId) {
+    const key = String(studentId);
+    const current = new Set(getTeacherMedalsForStudent(studentId));
+    const adding = !current.has(medalId);
+    if (adding) current.add(medalId);
+    else current.delete(medalId);
+
+    const nextMap = { ...teacherStudentMedals, [key]: Array.from(current) };
+    setLoading(true, adding ? 'در حال اهدای مدال...' : 'در حال برداشتن مدال...');
+    try {
+      const { error } = await sb
+        .from('app_settings')
+        .upsert({ key: 'teacher_student_medals', value: JSON.stringify(nextMap) });
+      if (error) throw error;
+      teacherStudentMedals = nextMap;
+      const mInfo = TEACHER_MEDAL_CATALOG.find(m => m.id === medalId);
+      showToast(adding ? `مدال «${mInfo ? mInfo.title : ''}» اهدا شد 🏅` : 'مدال برداشته شد', 'info');
+      renderTeacherMonitor();
+      const curParent = getSelectedParentStudent();
+      if (curParent && Number(curParent.id) === Number(studentId)) {
+        renderParentWeeklyCoach();
+        if (unlockedParentStudentId === curParent.id) renderStudentBadges(curParent.id);
+      }
+    } catch (err) {
+      showToast('خطا در ذخیره مدال: ' + err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  function getAllBadgesForStudent(studentId, hwSubsSource) {
+    const cur7 = computeStudentPeriodStats(studentId, -6, 0);
+    const prev7 = computeStudentPeriodStats(studentId, -13, -7);
+    const subs = (hwSubsSource || []).filter(s => Number(s.student_id) === Number(studentId));
+    const onTimeHw = subs.filter(s => !s.is_late).length;
+
+    const autoBadges = [
+      {
+        id: 'auto_reg',
+        icon: '⚡',
+        title: 'منظم هفته',
+        earned: onTimeHw >= 2 || cur7.loggedDays >= 4,
+        desc: (onTimeHw >= 2 || cur7.loggedDays >= 4) ? 'نظم عالی در ثبت گزارش و تکالیف!' : 'با ثبت منظم گزارش و تکالیف فعال می‌شود'
+      },
+      {
+        id: 'auto_growth',
+        icon: '🌱',
+        title: 'رشد شخصی',
+        earned: cur7.studyMins > 0 && cur7.studyMins >= prev7.studyMins,
+        desc: (cur7.studyMins > 0 && cur7.studyMins >= prev7.studyMins) ? 'مطالعه‌ات نسبت به قبل حفظ یا رشد کرده!' : 'با افزایش مطالعه هفتگی نسبت به قبل فعال می‌شود'
+      },
+      {
+        id: 'auto_focus',
+        icon: '🎯',
+        title: 'قهرمان تمرکز',
+        earned: cur7.loggedDays >= 2 && cur7.avgMobileMins <= 60,
+        desc: (cur7.loggedDays >= 2 && cur7.avgMobileMins <= 60) ? 'مدیریت بسیار خوب زمان استفاده از موبایل!' : 'میانگین موبایل ≤ ۶۰ دقیقه این نشان را می‌دهد'
+      }
+    ];
+
+    const manualIds = getTeacherMedalsForStudent(studentId);
+    const manualBadges = TEACHER_MEDAL_CATALOG
+      .filter(m => manualIds.includes(m.id))
+      .map(m => ({ ...m, earned: true, isTeacherMedal: true, desc: 'مدال تشویقی اختصاصی آقای آهنگر' }));
+
+    return { autoBadges, manualBadges, allEarned: [...autoBadges.filter(b => b.earned), ...manualBadges] };
+  }
+
+  // ==================== 5. WEEKLY RISK ENGINE (23:30 / <5H STUDY / >7H MOBILE) ====================
+  function computeWeeklyRiskProfile(studentId) {
+    let studyMins7d = 0;
+    let mobileMins7d = 0;
+    let loggedDays7d = 0;
+    let lateSleepNights7d = 0;
+    let sleepRecordedNights7d = 0;
+    const daysDetail = [];
+
+    for (let off = -6; off <= 0; off++) {
+      const info = getDateInfoByOffset(off);
+      const log = dailyLogs.find(l => Number(l.student_id) === Number(studentId) && l.log_date === info.iso);
+      let sMins = 0;
+      let mMins = 0;
+      let sleepStr = '';
+      let late = false;
+
+      if (log) {
+        loggedDays7d++;
+        sMins = Object.values(log.subjects || {}).reduce((a, b) => a + Number(b || 0), 0);
+        mMins = Number(log.mobile_mins || 0);
+        sleepStr = extractSleepTime(log);
+        if (sleepStr) {
+          sleepRecordedNights7d++;
+          if (isLateSleepTime(sleepStr)) {
+            late = true;
+            lateSleepNights7d++;
+          }
+        }
+        studyMins7d += sMins;
+        mobileMins7d += mMins;
+      }
+
+      daysDetail.push({
+        offset: off,
+        iso: info.iso,
+        shortDate: info.jalaliShort,
+        weekday: info.weekday,
+        hasLog: Boolean(log),
+        approved: Boolean(log && log.approved),
+        studyMins: sMins,
+        mobileMins: mMins,
+        sleepTime: sleepStr,
+        isLateSleep: late,
+        prayers: log ? getPrayerCount(log) : 0
+      });
+    }
+
+    const todayLog = daysDetail[daysDetail.length - 1];
+    const yestLog = daysDetail[daysDetail.length - 2];
+    const missingTwoDays = !todayLog.hasLog && !yestLog.hasLog;
+
+    const risks = [];
+    if (mobileMins7d > 420) {
+      risks.push({
+        key: 'mobile',
+        icon: '📱',
+        shortTag: `گوشی ${formatMinutesPersian(mobileMins7d)}`,
+        title: 'استفاده زیاد از گوشی در ۷ روز اخیر',
+        metric: `مجموع این هفته: ${formatMinutesPersian(mobileMins7d)} (حد مجاز هفتگی: ۷ ساعت)`,
+        harm: 'نور و سرعت بالای محتوای گوشی، تمرکز سر کلاس و حافظه کوتاه‌مدت را ضعیف می‌کند، چشم را خسته می‌کند و باعث بی‌حوصلگی هنگام حل تکلیف می‌شود.',
+        action: 'از همین امروز فقط ۳۰ دقیقه از تایم گوشی کم کن و نیم‌ساعت قبل خواب گوشی را بیرون از اتاق بگذار.'
+      });
+    }
+    if (loggedDays7d >= 3 && studyMins7d < 300) {
+      risks.push({
+        key: 'study',
+        icon: '📚',
+        shortTag: `مطالعه ${formatMinutesPersian(studyMins7d)}`,
+        title: 'مطالعه هفتگی کمتر از ۵ ساعت',
+        metric: `مجموع این هفته: ${formatMinutesPersian(studyMins7d)} (حداقل هدف هفتگی: ۵ ساعت)`,
+        harm: 'درس‌های پایه پنجم زنجیروارند؛ وقفه طولانی باعث انباشته شدن مطالب، فراموشی درس‌های قبلی و استرس شب امتحان می‌شود.',
+        action: 'روزی فقط ۴۵ دقیقه مطالعه پیوسته (بدون گوشی کنار دست) از کل انباشتگی هفته جلو می‌افتد.'
+      });
+    }
+    if (lateSleepNights7d >= 3) {
+      risks.push({
+        key: 'sleep',
+        icon: '🌙',
+        shortTag: `دیرخوابی ${toPersianDigits(lateSleepNights7d)} شب`,
+        title: 'دیرخوابی متوالی (بعد از ساعت ۲۳:۳۰)',
+        metric: `${toPersianDigits(lateSleepNights7d)} شب در هفته گذشته ساعت ۲۳:۳۰ تا ۴ بامداد خوابیده‌ای`,
+        harm: 'بخش اصلی ترشح هورمون رشد و تثبیت درس‌ها در حافظه، در خواب عمیق قبل از نیمه‌شب اتفاق می‌افتد؛ دیرخوابی باعث خستگی و بی‌دقتی فردا سر کلاس می‌شود.',
+        action: 'امشب فقط ۳۰ دقیقه زودتر به رختخواب برو تا ریتم خوابت دوباره تنظیم شود.'
+      });
+    }
+
+    return {
+      studyMins7d,
+      mobileMins7d,
+      loggedDays7d,
+      lateSleepNights7d,
+      sleepRecordedNights7d,
+      missingTwoDays,
+      daysDetail,
+      risks
+    };
+  }
+
+  // ==================== 6. PARENT UI: SLEEP SELECTOR & WEEKLY COACH CARD ====================
+  function ensureParentExtraCardsInjected() {
+    // A) Weekly Coach Card right below Class Bulletin on Home Screen
+    const dailySub = document.getElementById('parent-sub-daily');
+    const bulletinBox = document.getElementById('parent-bulletin-box');
+    if (dailySub && bulletinBox && !document.getElementById('parent-weekly-coach-card')) {
+      const coachDiv = document.createElement('div');
+      coachDiv.id = 'parent-weekly-coach-card';
+      coachDiv.className = 'hidden space-y-2.5 animate-fade';
+      bulletinBox.insertAdjacentElement('afterend', coachDiv);
+    }
+
+    // B) Sleep Time Card right after Mobile Usage Card
+    const mobileSlider = document.getElementById('mobile-mins-slider');
+    const mobileCard = mobileSlider ? mobileSlider.closest('.card-dark') : null;
+    if (mobileCard && !document.getElementById('parent-sleep-time-card')) {
+      const sleepCard = document.createElement('div');
+      sleepCard.id = 'parent-sleep-time-card';
+      sleepCard.className = 'card-dark rounded-3xl p-4 space-y-3';
+      sleepCard.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
+            <span>🌙</span>
+            <span>ساعت خوابیدن (شب گذشته / امشب)</span>
+          </h2>
+          <span id="sleep-time-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700">ثبت نشده</span>
+        </div>
+        <select id="parent-sleep-time-select" onchange="onParentSleepTimeChange(this.value)" class="w-full bg-slate-950 border border-slate-700/90 text-slate-100 text-xs sm:text-sm font-extrabold rounded-2xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          ${SLEEP_TIME_OPTIONS.map(o => `<option value="${o.value}">${o.label}</option>`).join('')}
+        </select>
+        <div class="grid grid-cols-5 gap-1.5">
+          <button type="button" onclick="onParentSleepTimeChange('21:30')" class="py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300">۲۱:۳۰</button>
+          <button type="button" onclick="onParentSleepTimeChange('22:00')" class="py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300">۲۲:۰۰</button>
+          <button type="button" onclick="onParentSleepTimeChange('22:30')" class="py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300">۲۲:۳۰</button>
+          <button type="button" onclick="onParentSleepTimeChange('23:00')" class="py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300">۲۳:۰۰</button>
+          <button type="button" onclick="onParentSleepTimeChange('23:30')" class="py-1.5 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-rose-900/60 text-rose-300">۲۳:۳۰+</button>
+        </div>
+      `;
+      mobileCard.insertAdjacentElement('afterend', sleepCard);
+    }
+
+    const noteEl = document.getElementById('parent-extra-note');
+    if (noteEl) noteEl.maxLength = 150;
+  }
+
+  window.onParentSleepTimeChange = function (val) {
+    formSleepTime = String(val || '').trim();
+    const sel = document.getElementById('parent-sleep-time-select');
+    if (sel && sel.value !== formSleepTime) sel.value = formSleepTime;
+    updateSleepBadgeUI();
+  };
+
+  function updateSleepBadgeUI() {
+    const badge = document.getElementById('sleep-time-status-badge');
+    if (!badge) return;
+    if (!formSleepTime) {
+      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700';
+      badge.textContent = 'ثبت نشده';
+    } else if (isLateSleepTime(formSleepTime)) {
+      badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/35';
+      badge.textContent = `ساعت ${toPersianDigits(formSleepTime)} (دیرخوابی)`;
+    } else if (formSleepTime === '23:00') {
+      badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/35';
+      badge.textContent = `ساعت ${toPersianDigits(formSleepTime)} (مرزی)`;
+    } else {
+      badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+      badge.textContent = `ساعت ${toPersianDigits(formSleepTime)} (عالی)`;
+    }
+  }
+
+  function getWeekStamp() {
+    const d = new Date();
+    const first = new Date(d.getFullYear(), 0, 1);
+    const week = Math.ceil((((d - first) / 86400000) + first.getDay() + 1) / 7);
+    return `${d.getFullYear()}-W${week}`;
+  }
+
+  window.ackWeeklyCoach = function (studentId) {
+    localStorage.setItem(`hamyar_coach_ack_${studentId}_${getWeekStamp()}`, '1');
+    renderParentWeeklyCoach();
+    showToast('آفرین به این اراده! این هفته با هم اصلاحش می‌کنیم 💪');
+  };
+
+  function renderParentWeeklyCoach() {
+    ensureParentExtraCardsInjected();
+    const box = document.getElementById('parent-weekly-coach-card');
+    const st = getSelectedParentStudent();
+    if (!box || !st) return;
+
+    const prof = computeWeeklyRiskProfile(st.id);
+    const manualIds = getTeacherMedalsForStudent(st.id);
+    const manualMedals = TEACHER_MEDAL_CATALOG.filter(m => manualIds.includes(m.id));
+    const acked = localStorage.getItem(`hamyar_coach_ack_${st.id}_${getWeekStamp()}`) === '1';
+
+    let html = '';
+
+    // Teacher-awarded medal banner on Home Screen
+    if (manualMedals.length > 0) {
+      html += `
+        <div class="bg-gradient-to-l from-amber-950/75 via-slate-900 to-slate-900 border border-amber-400/45 rounded-3xl p-3.5 space-y-2 shadow-lg">
+          <div class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+            <span>🏆</span>
+            <span>مدال‌های تشویقی آقای آهنگر برای شما:</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${manualMedals.map(m => `<span class="px-2.5 py-1 rounded-xl border text-[11px] font-extrabold ${m.color}">${m.icon} ${m.title}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    if (prof.risks.length > 0) {
+      html += `
+        <div class="bg-gradient-to-br from-amber-950/70 via-slate-900 to-slate-950 border border-amber-500/45 rounded-3xl p-4 space-y-3 shadow-xl">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🧭</span>
+              <div>
+                <div class="text-xs sm:text-sm font-black text-amber-300">گزارش مربی هفتگی — فرصت بهبود</div>
+                <div class="text-[10px] text-slate-300">بر اساس آمار ۷ روز گذشته (هدف: اصلاح عادت‌ها، نه سرزنش)</div>
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/35 shrink-0">${toPersianDigits(prof.risks.length)} مورد</span>
+          </div>
+
+          <div class="space-y-2.5">
+            ${prof.risks.map(r => `
+              <div class="bg-slate-950/85 border border-amber-500/30 rounded-2xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-white">${r.icon} ${r.title}</span>
+                </div>
+                <div class="text-[11px] font-bold text-amber-300">${r.metric}</div>
+                <div class="text-[11px] text-slate-300 leading-relaxed">
+                  <span class="font-extrabold text-rose-300">چرا مهمه؟</span> ${r.harm}
+                </div>
+                <div class="text-[11px] text-emerald-200 bg-emerald-950/45 border border-emerald-700/40 rounded-xl px-2.5 py-1.5 leading-relaxed">
+                  <span class="font-extrabold text-emerald-300">✅ قدم اصلاح همین هفته:</span> ${r.action}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          ${acked
+            ? `<div class="text-center text-[11px] font-extrabold text-emerald-300 bg-emerald-950/50 border border-emerald-700/40 rounded-xl py-2">💪 تعهد اصلاح این هفته ثبت شد — عالی پیش برو!</div>`
+            : `<button type="button" onclick="ackWeeklyCoach(${st.id})" class="w-full py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black active:scale-98 transition-all shadow-md">قبوله، این هفته اصلاحش می‌کنم 💪</button>`
+          }
+        </div>
+      `;
+    } else if (prof.loggedDays7d >= 3) {
+      html += `
+        <div class="bg-gradient-to-l from-emerald-950/75 via-slate-900 to-slate-900 border border-emerald-500/40 rounded-3xl p-3.5 flex items-center justify-between gap-3 shadow-lg">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🌟</span>
+            <div>
+              <div class="text-xs font-black text-emerald-300">هفته طلایی! عادت‌های این هفته‌ات عالی بود</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">مطالعه ${formatMinutesPersian(prof.studyMins7d)} • موبایل ${formatMinutesPersian(prof.mobileMins7d)} • خواب منظم ✅</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (html) {
+      box.innerHTML = html;
+      box.classList.remove('hidden');
+    } else {
+      box.innerHTML = '';
+      box.classList.add('hidden');
+    }
+  }
+
+  // Wrap parent form load & submit
+  const origLoadParentForm = window.loadParentFormForCurrentSelection;
+  window.loadParentFormForCurrentSelection = function () {
+    ensureParentExtraCardsInjected();
+    origLoadParentForm();
+    const st = getSelectedParentStudent();
+    if (!st) return;
+    const dateInfo = getDateInfoByOffset(parentDateOffset);
+    const existing = dailyLogs.find(l => Number(l.student_id) === Number(st.id) && l.log_date === dateInfo.iso);
+    formSleepTime = extractSleepTime(existing);
+
+    const sel = document.getElementById('parent-sleep-time-select');
+    if (sel) sel.value = formSleepTime;
+    const noteEl = document.getElementById('parent-extra-note');
+    if (noteEl) noteEl.value = stripSleepTag(noteEl.value);
+
+    updateSleepBadgeUI();
+    renderParentWeeklyCoach();
+  };
+
+  const origSubmitParentLog = window.submitParentLog;
+  window.submitParentLog = async function (requireApproval) {
+    const noteEl = document.getElementById('parent-extra-note');
+    const cleanVal = noteEl ? stripSleepTag(noteEl.value) : '';
+    if (noteEl) noteEl.value = packNoteWithSleep(cleanVal, formSleepTime);
+    try {
+      await origSubmitParentLog(requireApproval);
+    } finally {
+      if (noteEl) noteEl.value = stripSleepTag(noteEl.value);
+      renderParentWeeklyCoach();
+    }
+  };
+
+  // Enhance parent badges view to also include Teacher Manual Medals
+  const origRenderStudentBadges = window.renderStudentBadges;
+  window.renderStudentBadges = function (studentId) {
+    origRenderStudentBadges(studentId);
+    const box = document.getElementById('parent-student-badges');
+    if (!box) return;
+    const manualIds = getTeacherMedalsForStudent(studentId);
+    const manualMedals = TEACHER_MEDAL_CATALOG.filter(m => manualIds.includes(m.id));
+    if (manualMedals.length > 0) {
+      box.insertAdjacentHTML('beforeend', manualMedals.map(m => `
+        <div class="rounded-2xl p-3 border bg-gradient-to-br from-amber-950/60 to-slate-900 border-amber-400/60 text-amber-100 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-lg">${m.icon}</span>
+            <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950">مدال معلم</span>
+          </div>
+          <div class="text-xs font-extrabold text-white">${m.title}</div>
+          <div class="text-[10px] leading-snug text-amber-200/90">اهدایی اختصاصی توسط آقای آهنگر</div>
+        </div>
+      `).join(''));
+    }
+  };
+
+  // ==================== 7. TEACHER MONITOR: EXPANDABLE 7-DAY RASSAD, MEDALS & COPY MISSING ====================
+  window.toggleAnalyticsWarningsExpand = function () {
+    analyticsWarningsExpanded = !analyticsWarningsExpanded;
+    renderTeacherSmartAnalytics();
+  };
+
+  window.toggleAnalyticsMedalsExpand = function () {
+    analyticsMedalsExpanded = !analyticsMedalsExpanded;
+    renderTeacherSmartAnalytics();
+  };
+
+  window.toggleMonitorStudentExpand = function (studentId) {
+    const id = Number(studentId);
+    if (expandedMonitorIds.has(id)) expandedMonitorIds.delete(id);
+    else expandedMonitorIds.add(id);
+    renderTeacherMonitor();
+  };
+
+  window.copyMissingDailyLogList = function () {
+    const dateInfo = getDateInfoByOffset(teacherDateOffset);
+    const missing = students.filter(st => !dailyLogs.some(l => Number(l.student_id) === Number(st.id) && l.log_date === dateInfo.iso));
+    if (missing.length === 0) {
+      showToast('همه دانش‌آموزان گزارش این روز را ثبت کرده‌اند 🎉');
+      return;
+    }
+    const lines = missing.map((st, idx) => `${toPersianDigits(idx + 1)}. ${getStudentDisplayName(st)}`);
+    const text = `سلام و وقت بخیر اولیای گرامی 🌹\nدانش‌آموزان عزیز زیر هنوز گزارش روزانه «${dateInfo.jalaliFormatted}» را در سامانه همیار ثبت نکرده‌اند:\n\n${lines.join('\n')}\n\nلطفاً ثبت و تایید بفرمایید. سپاسگزارم 🙏`;
+    copyTextSafe(text, `لیست ${toPersianDigits(missing.length)} نفر ثبت‌نکرده کپی شد 📋`);
+  };
+
+  window.copyMissingHomeworkList = function (hwId) {
+    const hw = homeworks.find(h => Number(h.id) === Number(hwId));
+    if (!hw) return;
+    const subInfo = SUBJECTS.find(s => s.key === hw.subject) || { label: hw.subject };
+    const submittedIds = new Set(teacherHomeworkSubmissions.filter(s => Number(s.homework_id) === Number(hwId)).map(s => Number(s.student_id)));
+    const missing = students.filter(st => !submittedIds.has(Number(st.id)));
+    if (missing.length === 0) {
+      showToast('همه بچه‌ها این تکلیف را ارسال کرده‌اند 🎉');
+      return;
+    }
+    const lines = missing.map((st, idx) => `${toPersianDigits(idx + 1)}. ${getStudentDisplayName(st)}`);
+    const text = `سلام و وقت بخیر اولیای گرامی 🌹\nدانش‌آموزان عزیز زیر هنوز عکس تکلیف «${subInfo.label} — ${hw.title}» را در سامانه همیار ارسال نکرده‌اند:\n\n${lines.join('\n')}\n\nلطفاً پیگیری و ارسال بفرمایید. سپاسگزارم 🙏`;
+    copyTextSafe(text, `لیست ${toPersianDigits(missing.length)} نفر نفرستاده کپی شد 📋`);
+  };
+
+  window.renderTeacherSmartAnalytics = function () {
+    const kpiEl = document.getElementById('teacher-action-research-kpis');
+    const warnEl = document.getElementById('teacher-early-warnings-list');
+    if (!kpiEl || !warnEl) return;
+
+    let curStudy = 0, prevStudy = 0;
+    let curMobSum = 0, curMobDays = 0;
+    let totalLateSleepStudents = 0;
+    const warnings = [];
+    const medalsSummaryRows = [];
+
+    students.forEach(st => {
+      const cur = computeStudentPeriodStats(st.id, -6, 0);
+      const prev = computeStudentPeriodStats(st.id, -13, -7);
+      const prof = computeWeeklyRiskProfile(st.id);
+      const stName = getStudentDisplayName(st);
+      const badgePack = getAllBadgesForStudent(st.id, teacherHomeworkSubmissions);
+
+      curStudy += cur.studyMins;
+      prevStudy += prev.studyMins;
+      if (cur.loggedDays > 0) { curMobSum += cur.avgMobileMins; curMobDays++; }
+      if (prof.lateSleepNights7d >= 3) totalLateSleepStudents++;
+
+      if (prof.risks.length > 0) {
+        prof.risks.forEach(r => {
+          warnings.push({
+            studentId: st.id,
+            html: `${r.icon} <strong>${escapeHtml(stName)}</strong>: ${r.title} (${r.shortTag})`
+          });
+        });
+      }
+      if (prof.missingTwoDays) {
+        warnings.push({
+          studentId: st.id,
+          html: `⚠️ <strong>${escapeHtml(stName)}</strong>: ۲ روز متوالی (دیروز و امروز) رصد ثبت نکرده`
+        });
+      }
+      const missedHws = homeworks.filter(hw => !teacherHomeworkSubmissions.some(s => Number(s.homework_id) === Number(hw.id) && Number(s.student_id) === Number(st.id)));
+      if (missedHws.length >= 2) {
+        warnings.push({
+          studentId: st.id,
+          html: `📝 <strong>${escapeHtml(stName)}</strong>: ${toPersianDigits(missedHws.length)} تکلیف ارسال‌نشده`
+        });
+      }
+
+      if (badgePack.allEarned.length > 0) {
+        medalsSummaryRows.push({ student: st, name: stName, badges: badgePack.allEarned });
+      }
+    });
+
+    const studyDiffPct = prevStudy > 0 ? Math.round(((curStudy - prevStudy) / prevStudy) * 100) : (curStudy > 0 ? 100 : 0);
+    const curAvgMob = curMobDays > 0 ? Math.round(curMobSum / curMobDays) : 0;
+    const studySign = studyDiffPct >= 0 ? `+${toPersianDigits(studyDiffPct)}٪` : `${toPersianDigits(studyDiffPct)}٪`;
+
+    kpiEl.innerHTML = `
+      <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3">
+        <div class="text-[10px] text-slate-400 font-bold">رشد مطالعه ۷ روزه کلاس</div>
+        <div class="text-sm font-black mt-1 ${studyDiffPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${studySign} <span class="text-[11px] font-bold text-slate-400">(${formatMinutesPersian(curStudy)})</span></div>
+      </div>
+      <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3">
+        <div class="text-[10px] text-slate-400 font-bold">میانگین موبایل • دیرخوابی</div>
+        <div class="text-xs sm:text-sm font-black mt-1 text-teal-400">${toPersianDigits(curAvgMob)} د. <span class="text-[11px] font-bold ${totalLateSleepStudents > 0 ? 'text-rose-400' : 'text-slate-400'}">• 🌙 ${toPersianDigits(totalLateSleepStudents)} نفر</span></div>
+      </div>
+    `;
+
+    const shownWarnings = analyticsWarningsExpanded ? warnings : warnings.slice(0, 3);
+    const warningsHtml = warnings.length === 0
+      ? `<div class="bg-emerald-950/40 border border-emerald-800/40 rounded-2xl px-3 py-2 text-[11px] font-bold text-emerald-300">✅ هیچ هشدار هفتگی (دیرخوابی، گوشی بالای ۷ ساعت یا مطالعه زیر ۵ ساعت) فعال نیست.</div>`
+      : `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-amber-300">⚠️ هشدارهای هفتگی کلاس (${toPersianDigits(warnings.length)} مورد):</span>
+            ${warnings.length > 3 ? `
+              <button type="button" onclick="toggleAnalyticsWarningsExpand()" class="px-2.5 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35 text-[10px] font-extrabold active:scale-95">
+                ${analyticsWarningsExpanded ? 'بستن لیست ▲' : `مشاهده همه (${toPersianDigits(warnings.length)}) ▼`}
+              </button>
+            ` : ''}
+          </div>
+          ${shownWarnings.map(w => `
+            <div onclick="toggleMonitorStudentExpand(${w.studentId})" class="bg-amber-950/45 hover:bg-amber-950/70 border border-amber-700/40 rounded-xl px-3 py-1.5 text-[11px] text-amber-100 cursor-pointer flex items-center justify-between gap-2">
+              <span>${w.html}</span>
+              <span class="text-[10px] text-amber-300 shrink-0">رصد ↙</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+    const medalsHtml = `
+      <div class="pt-2 border-t border-slate-800/80 space-y-2">
+        <button type="button" onclick="toggleAnalyticsMedalsExpand()" class="w-full flex items-center justify-between px-3 py-2 rounded-2xl bg-slate-950/90 hover:bg-slate-800/80 border border-amber-500/30 text-xs font-extrabold text-amber-300 transition-all">
+          <span>🏆 ویترین مدال‌های بچه‌ها (${toPersianDigits(medalsSummaryRows.length)} دانش‌آموز مدال‌دار)</span>
+          <span class="text-[11px]">${analyticsMedalsExpanded ? 'بستن ▲' : 'باز کردن ▼'}</span>
+        </button>
+        ${analyticsMedalsExpanded ? `
+          <div class="space-y-1.5 max-h-64 overflow-y-auto pl-1">
+            ${medalsSummaryRows.length === 0
+              ? '<div class="text-[11px] text-slate-500 text-center py-3">هنوز مدالی ثبت نشده است. روی کارت هر دانش‌آموز بزنید تا مدال ویژه اهدا کنید.</div>'
+              : medalsSummaryRows.map(r => `
+                <div onclick="toggleMonitorStudentExpand(${r.student.id})" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2 cursor-pointer">
+                  <span class="text-xs font-extrabold text-slate-100 shrink-0">${escapeHtml(r.name)}</span>
+                  <div class="flex flex-wrap justify-end gap-1">
+                    ${r.badges.map(b => `<span class="px-1.5 py-0.5 rounded-lg text-[10px] font-bold ${b.isTeacherMedal ? 'bg-amber-400/20 text-amber-200 border border-amber-400/40' : 'bg-teal-500/15 text-teal-200 border border-teal-500/30'}">${b.icon} ${b.title}</span>`).join('')}
+                  </div>
+                </div>
+              `).join('')
+            }
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    warnEl.innerHTML = warningsHtml + medalsHtml;
+  };
+
+  // Override Teacher Monitor List to make EVERY student row expandable with full 7-day rصد + medals
+  window.renderTeacherMonitor = function () {
+    renderTeacherSmartAnalytics();
+    const dateInfo = getDateInfoByOffset(teacherDateOffset);
+    document.getElementById('teacher-date-label').textContent = dateInfo.relativeLabel;
+    document.getElementById('teacher-date-sub').textContent = dateInfo.jalaliFormatted;
+    document.getElementById('btn-teacher-next-date').disabled = (teacherDateOffset >= 0);
+    if (typeof renderTeacherAttendanceUI === 'function') renderTeacherAttendanceUI();
+
+    // Inject "Copy Missing" button beside monitor filter pills
+    const missingFilterBtn = document.getElementById('mfilter-missing');
+    if (missingFilterBtn && missingFilterBtn.parentElement && !document.getElementById('btn-copy-missing-daily')) {
+      const copyBtn = document.createElement('button');
+      copyBtn.id = 'btn-copy-missing-daily';
+      copyBtn.type = 'button';
+      copyBtn.onclick = window.copyMissingDailyLogList;
+      copyBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 shrink-0 active:scale-95 transition-all';
+      copyBtn.textContent = '📋 کپی لیست ثبت‌نکرده‌ها';
+      missingFilterBtn.parentElement.appendChild(copyBtn);
+    }
+
+    let approvedCount = 0, pendingCount = 0, missingCount = 0;
+    const enriched = students.map(st => {
+      const log = dailyLogs.find(l => Number(l.student_id) === Number(st.id) && l.log_date === dateInfo.iso);
+      let status = 'missing', studyMins = 0, mobileMins = 0, sleepTime = '';
+      if (log) {
+        studyMins = Object.values(log.subjects || {}).reduce((a, b) => a + Number(b || 0), 0);
+        mobileMins = Number(log.mobile_mins || 0);
+        sleepTime = extractSleepTime(log);
+        if (log.approved) { status = 'approved'; approvedCount++; }
+        else { status = 'pending'; pendingCount++; }
+      } else {
+        missingCount++;
+      }
+      const weekly = computeWeeklyRiskProfile(st.id);
+      const badges = getAllBadgesForStudent(st.id, teacherHomeworkSubmissions);
+      return { student: st, log, status, studyMins, mobileMins, sleepTime, weekly, badges };
+    });
+
+    document.getElementById('count-approved').textContent = toPersianDigits(approvedCount);
+    document.getElementById('count-pending').textContent = toPersianDigits(pendingCount);
+    document.getElementById('count-missing').textContent = toPersianDigits(missingCount);
+
+    const filtered = enriched.filter(item => monitorFilter === 'all' || item.status === monitorFilter);
+    const container = document.getElementById('teacher-monitor-list');
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="card-dark rounded-3xl p-8 text-center text-xs text-slate-400">دانش‌آموزی در این وضعیت وجود ندارد.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(item => {
+      const st = item.student;
+      const stName = st.name.startsWith('Student ')
+        ? `دانش‌آموز شماره ${toPersianDigits(st.id)}`
+        : `${toPersianDigits(st.id)}. ${st.name}`;
+      const isExpanded = expandedMonitorIds.has(Number(st.id));
+
+      let borderClass = 'border-rose-900/60 bg-slate-900/90';
+      let statusPill = '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-rose-500/15 text-rose-300 border border-rose-500/30">ثبت‌نشده</span>';
+      if (item.status === 'approved') {
+        borderClass = 'border-emerald-700/60 bg-slate-900/90';
+        statusPill = '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ تایید ولی</span>';
+      } else if (item.status === 'pending') {
+        borderClass = 'border-amber-700/60 bg-slate-900/90';
+        statusPill = '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30">⏳ منتظر ولی</span>';
+      }
+
+      const pCount = getPrayerCount(item.log);
+      const earnedIconsHtml = item.badges.allEarned.length > 0
+        ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px]" title="مدال‌های کسب‌شده">${item.badges.allEarned.map(b => b.icon).join('')}</span>`
+        : '';
+
+      const riskChipsHtml = (item.weekly.risks.length > 0 || item.weekly.missingTwoDays) ? `
+        <div class="flex items-center flex-wrap gap-1 mt-1.5">
+          ${item.weekly.risks.map(r => `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-rose-500/15 text-rose-300 border border-rose-500/35">${r.icon} ${r.shortTag}</span>`).join('')}
+          ${item.weekly.missingTwoDays ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-orange-500/15 text-orange-300 border border-orange-500/35">⚠️ ۲روز بدون رصد</span>` : ''}
+        </div>
+      ` : '';
+
+      const sleepPillHtml = item.sleepTime
+        ? `<span class="${isLateSleepTime(item.sleepTime) ? 'bg-rose-500/15 text-rose-300 border-rose-500/35' : 'bg-indigo-500/15 text-indigo-200 border-indigo-500/30'} border px-2 py-0.5 rounded-lg font-bold">🌙 خواب: ${toPersianDigits(item.sleepTime)}</span>`
+        : '';
+
+      const metricsHtml = item.log
+        ? `
+          <div class="flex items-center flex-wrap gap-1.5 mt-2 text-[11px]">
+            <span class="bg-teal-500/15 text-teal-300 border border-teal-500/25 px-2 py-0.5 rounded-lg font-bold">📚 مطالعه: ${formatMinutesPersian(item.studyMins)}</span>
+            <span class="${item.mobileMins > 90 ? 'bg-rose-500/15 text-rose-300 border-rose-500/25' : 'bg-slate-800 text-slate-300 border-slate-700'} border px-2 py-0.5 rounded-lg font-bold">📱 موبایل: ${formatMinutesPersian(item.mobileMins)}</span>
+            ${sleepPillHtml}
+            <span class="${pCount > 0 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25' : 'bg-slate-800/70 text-slate-400 border-slate-700'} border px-2 py-0.5 rounded-lg font-bold">🕌 ${toPersianDigits(pCount)}/۳</span>
+            ${item.log.brushed_teeth ? '<span class="bg-cyan-500/15 text-cyan-300 border border-cyan-500/25 px-2 py-0.5 rounded-lg font-bold">🪥</span>' : ''}
+            ${item.log.sports ? '<span class="bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 px-2 py-0.5 rounded-lg font-bold">⚽</span>' : ''}
+          </div>
+        `
+        : `<div class="text-[11px] text-slate-500 mt-1">هنوز گزارشی برای این روز ارسال نشده است</div>`;
+
+      const manualIds = getTeacherMedalsForStudent(st.id);
+      const expandedDrawerHtml = isExpanded ? `
+        <div onclick="event.stopPropagation()" class="mt-3 pt-3 border-t border-slate-800 space-y-3 animate-fade">
+          <!-- 7-Day Summary Strip -->
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="bg-slate-950 border ${item.weekly.loggedDays7d >= 3 && item.weekly.studyMins7d < 300 ? 'border-rose-600/50' : 'border-slate-800'} rounded-xl p-2">
+              <div class="text-[10px] text-slate-400">مطالعه ۷ روز</div>
+              <div class="text-[11px] font-black ${item.weekly.loggedDays7d >= 3 && item.weekly.studyMins7d < 300 ? 'text-rose-400' : 'text-teal-300'} mt-0.5">${formatMinutesPersian(item.weekly.studyMins7d)}</div>
+            </div>
+            <div class="bg-slate-950 border ${item.weekly.mobileMins7d > 420 ? 'border-rose-600/50' : 'border-slate-800'} rounded-xl p-2">
+              <div class="text-[10px] text-slate-400">گوشی ۷ روز</div>
+              <div class="text-[11px] font-black ${item.weekly.mobileMins7d > 420 ? 'text-rose-400' : 'text-amber-300'} mt-0.5">${formatMinutesPersian(item.weekly.mobileMins7d)}</div>
+            </div>
+            <div class="bg-slate-950 border ${item.weekly.lateSleepNights7d >= 3 ? 'border-rose-600/50' : 'border-slate-800'} rounded-xl p-2">
+              <div class="text-[10px] text-slate-400">دیرخوابی (۲۳:۳۰+)</div>
+              <div class="text-[11px] font-black ${item.weekly.lateSleepNights7d >= 3 ? 'text-rose-400' : 'text-indigo-300'} mt-0.5">${toPersianDigits(item.weekly.lateSleepNights7d)} شب</div>
+            </div>
+          </div>
+
+          <!-- 7-Day Row-by-Row Breakdown -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-2.5 space-y-1">
+            <div class="text-[10px] font-extrabold text-teal-300 pb-1 border-b border-slate-800 flex items-center justify-between">
+              <span>📅 رصد کامل ۷ روز اخیر</span>
+              <span class="text-slate-400">ثبت‌شده: ${toPersianDigits(item.weekly.loggedDays7d)} از ۷ روز</span>
+            </div>
+            ${item.weekly.daysDetail.slice().reverse().map(d => `
+              <div class="flex items-center justify-between text-[10px] py-1 border-b border-slate-900 last:border-0 gap-1">
+                <span class="font-bold text-slate-300 w-24 shrink-0">${d.weekday.slice(0, 3)} ${d.shortDate}</span>
+                ${d.hasLog ? `
+                  <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                    <span class="text-teal-300 font-bold">📚 ${toPersianDigits(d.studyMins)}د</span>
+                    <span class="${d.mobileMins > 90 ? 'text-rose-400' : 'text-slate-300'} font-bold">📱 ${toPersianDigits(d.mobileMins)}د</span>
+                    <span class="${d.isLateSleep ? 'text-rose-400 font-black' : 'text-indigo-300'}">${d.sleepTime ? '🌙 ' + toPersianDigits(d.sleepTime) : '🌙 —'}</span>
+                    <span>${d.approved ? '✅' : '⏳'}</span>
+                  </div>
+                ` : `<span class="text-rose-400/80 font-bold">ثبت نشده ❌</span>`}
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Student Badges + Teacher Quick Award -->
+          <div class="bg-slate-950/90 border border-amber-500/25 rounded-2xl p-2.5 space-y-2">
+            <div class="text-[10px] font-extrabold text-amber-300">🏅 مدال‌های دانش‌آموز (خودکار + اهدای مدال معلم):</div>
+            <div class="flex flex-wrap gap-1">
+              ${item.badges.autoBadges.map(b => `
+                <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold border ${b.earned ? 'bg-emerald-500/15 text-emerald-200 border-emerald-500/35' : 'bg-slate-900 text-slate-500 border-slate-800'}">
+                  ${b.icon} ${b.title} ${b.earned ? '✓' : ''}
+                </span>
+              `).join('')}
+            </div>
+            <div class="pt-1 border-t border-slate-800/80">
+              <div class="text-[10px] text-slate-400 mb-1.5">لمس برای اهدا یا برداشتن مدال ویژه معلم:</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                ${TEACHER_MEDAL_CATALOG.map(m => {
+                  const has = manualIds.includes(m.id);
+                  return `
+                    <button type="button" onclick="toggleTeacherMedalForStudent(${st.id}, '${m.id}')" class="px-2 py-1.5 rounded-xl border text-[10px] font-extrabold text-right flex items-center justify-between transition-all active:scale-95 ${has ? m.color : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-600'}">
+                      <span>${m.icon} ${m.title}</span>
+                      <span>${has ? '✅' : '+'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openStudentDetail(${st.id})" class="py-2 rounded-xl bg-teal-600/90 hover:bg-teal-500 text-white text-[11px] font-extrabold active:scale-95">
+              📄 ریزدرس‌های امروز
+            </button>
+            <button type="button" onclick="openPortfolioModal(${st.id})" class="py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black active:scale-95">
+              📋 پوشه کار ۶ ساحتی
+            </button>
+          </div>
+        </div>
+      ` : '';
+
+      return `
+        <div onclick="toggleMonitorStudentExpand(${st.id})" class="rounded-2xl p-3.5 border ${isExpanded ? 'border-teal-500/70 ring-1 ring-teal-500/30' : borderClass} shadow-md transition-all cursor-pointer">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="font-extrabold text-xs sm:text-sm text-slate-100 truncate">${stName}</span>
+              ${earnedIconsHtml}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${statusPill}
+              <span class="text-[10px] text-slate-400 font-bold">${isExpanded ? '▲' : '▼'}</span>
+            </div>
+          </div>
+          ${metricsHtml}
+          ${riskChipsHtml}
+          ${expandedDrawerHtml}
+        </div>
+      `;
+    }).join('');
+  };
+
+  // Enhance Student Detail Modal (show Sleep Time + clean note)
+  const origOpenStudentDetail = window.openStudentDetail;
+  window.openStudentDetail = function (studentId) {
+    origOpenStudentDetail(studentId);
+    const st = students.find(s => Number(s.id) === Number(studentId));
+    if (!st) return;
+    const dateInfo = getDateInfoByOffset(teacherDateOffset);
+    const log = dailyLogs.find(l => Number(l.student_id) === Number(st.id) && l.log_date === dateInfo.iso);
+    if (!log) return;
+    const body = document.getElementById('detail-modal-body');
+    if (!body) return;
+
+    const sleepVal = extractSleepTime(log);
+    const cleanNote = stripSleepTag(log.extra_note);
+    if (sleepVal) {
+      body.insertAdjacentHTML('afterbegin', `
+        <div class="bg-slate-950 border ${isLateSleepTime(sleepVal) ? 'border-rose-600/50 text-rose-300' : 'border-indigo-700/50 text-indigo-200'} rounded-2xl px-3 py-2.5 flex items-center justify-between">
+          <span class="font-bold">🌙 ساعت خوابیدن ثبت‌شده:</span>
+          <span class="font-black">${toPersianDigits(sleepVal)} ${isLateSleepTime(sleepVal) ? '(دیرخوابی ⚠️)' : '(مناسب ✅)'}</span>
+        </div>
+      `);
+    }
+    // Strip raw [خواب:...] tag if visible inside extra_note text
+    body.innerHTML = body.innerHTML.replace(/\s*\|?\s*\[خواب:\d{2}:\d{2}\]/g, '');
+  };
+
+  // ==================== 8. HOMEWORK: COPY MISSING, ROTATE 90°, QUICK REPLIES & UNREVIEWED FILTER ====================
+  const origRenderTeacherHomeworks = window.renderTeacherHomeworks;
+  window.renderTeacherHomeworks = function () {
+    origRenderTeacherHomeworks();
+    const container = document.getElementById('teacher-homeworks-list');
+    if (!container) return;
+    homeworks.forEach(hw => {
+      const btn = container.querySelector(`button[onclick="openHwSubmissionsModal(${hw.id})"]`);
+      if (!btn) return;
+      const card = btn.closest('.card-dark');
+      if (!card || card.querySelector(`[data-copy-hw-missing="${hw.id}"]`)) return;
+      const submittedIds = new Set(teacherHomeworkSubmissions.filter(s => Number(s.homework_id) === Number(hw.id)).map(s => Number(s.student_id)));
+      const missingCount = students.filter(st => !submittedIds.has(Number(st.id))).length;
+      if (missingCount > 0) {
+        const redBox = card.querySelector('.bg-rose-950\\/40');
+        if (redBox) {
+          redBox.insertAdjacentHTML('beforeend', `
+            <button type="button" data-copy-hw-missing="${hw.id}" onclick="copyMissingHomeworkList(${hw.id})" class="mt-1.5 w-full py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-[11px] font-extrabold active:scale-95 transition-all">
+              📋 کپی لیست نفرستاده‌ها برای گروه اولیا
+            </button>
+          `);
+        }
+      }
+    });
+  };
+
+  const origRenderHwSubmissionsModalList = window.renderHwSubmissionsModalList;
+  window.renderHwSubmissionsModalList = function () {
+    origRenderHwSubmissionsModalList();
+    const modal = document.getElementById('modal-hw-submissions');
+    if (!modal || !activeHwIdForModal) return;
+    let copyBtn = document.getElementById('btn-modal-hw-copy-missing');
+    if (!copyBtn) {
+      const rapidBtn = modal.querySelector('button[onclick*="openHwRapidReview"]');
+      if (rapidBtn) {
+        copyBtn = document.createElement('button');
+        copyBtn.id = 'btn-modal-hw-copy-missing';
+        copyBtn.type = 'button';
+        copyBtn.className = 'w-full py-2 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs font-extrabold active:scale-95 transition-all';
+        copyBtn.textContent = '📋 کپی لیست نفرستاده‌ها برای گروه اولیا';
+        rapidBtn.insertAdjacentElement('afterend', copyBtn);
+      }
+    }
+    if (copyBtn) copyBtn.onclick = () => window.copyMissingHomeworkList(activeHwIdForModal);
+  };
+
+  function ensureHwRapidControlsInjected() {
+    // 1) "Only Unreviewed" toggle bar inside rapid review modal
+    const prevBtn = document.getElementById('hw-rev-prev-btn');
+    if (prevBtn && prevBtn.parentElement && !document.getElementById('hw-rev-filter-toggle-wrap')) {
+      const wrap = document.createElement('div');
+      wrap.id = 'hw-rev-filter-toggle-wrap';
+      wrap.className = 'flex items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 rounded-2xl px-3 py-2';
+      wrap.innerHTML = `
+        <span class="text-[11px] font-bold text-slate-300">🎯 فیلتر بررسی سریع:</span>
+        <button type="button" id="btn-hw-rapid-filter-toggle" onclick="toggleHwRapidOnlyUnreviewed()" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-teal-600 text-white active:scale-95 transition-all">
+          فقط بررسی‌نشده و اصلاحی ✓
+        </button>
+      `;
+      prevBtn.parentElement.insertAdjacentElement('beforebegin', wrap);
+    }
+
+    // 2) Quick reply chips under teacher note input
+    const noteInput = document.getElementById('hw-rev-teacher-note');
+    if (noteInput && !document.getElementById('hw-quick-replies-bar')) {
+      const bar = document.createElement('div');
+      bar.id = 'hw-quick-replies-bar';
+      bar.className = 'flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5';
+      bar.innerHTML = HW_QUICK_REPLIES.map(txt => `
+        <button type="button" onclick="applyHwQuickReply('${escapeHtml(txt)}')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-bold shrink-0 active:scale-95 transition-all">
+          ${escapeHtml(txt)}
+        </button>
+      `).join('');
+      noteInput.insertAdjacentElement('afterend', bar);
+    }
+
+    // 3) Quick reply chips inside Exam Grading Modal too
+    const gsubFeedback = document.getElementById('gsub-feedback');
+    if (gsubFeedback && !document.getElementById('exam-quick-replies-bar')) {
+      const eBar = document.createElement('div');
+      eBar.id = 'exam-quick-replies-bar';
+      eBar.className = 'flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1';
+      eBar.innerHTML = EXAM_QUICK_REPLIES.map(txt => `
+        <button type="button" onclick="document.getElementById('gsub-feedback').value='${escapeHtml(txt)}'" class="px-2.5 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-bold shrink-0 active:scale-95">
+          ${escapeHtml(txt)}
+        </button>
+      `).join('');
+      gsubFeedback.insertAdjacentElement('afterend', eBar);
+    }
+  }
+
+  window.applyHwQuickReply = function (txt) {
+    const inp = document.getElementById('hw-rev-teacher-note');
+    if (inp) inp.value = txt;
+  };
+
+  function updateHwRapidFilterBtnUI() {
+    const btn = document.getElementById('btn-hw-rapid-filter-toggle');
+    if (!btn) return;
+    if (hwRapidOnlyUnreviewed) {
+      btn.className = 'px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-teal-600 text-white active:scale-95 transition-all';
+      btn.textContent = 'فقط بررسی‌نشده و اصلاحی ✓';
+    } else {
+      btn.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700 active:scale-95 transition-all';
+      btn.textContent = 'نمایش همه ارسالی‌ها';
+    }
+  }
+
+  function buildHwRapidQueueForHw(hwId, onlyUnreviewed) {
+    const allSubs = teacherHomeworkSubmissions
+      .filter(s => Number(s.homework_id) === Number(hwId))
+      .sort((a, b) => {
+        const rank = (s) => (s.status === 'submitted' || !s.status) ? 0 : (s.status === 'needs_revision' ? 1 : 2);
+        if (rank(a) !== rank(b)) return rank(a) - rank(b);
+        return Number(a.student_id) - Number(b.student_id);
+      });
+    if (!onlyUnreviewed) return allSubs;
+    return allSubs.filter(s => s.status !== 'approved');
+  }
+
+  window.toggleHwRapidOnlyUnreviewed = function () {
+    if (!hwRapidActiveHwId) return;
+    const nextMode = !hwRapidOnlyUnreviewed;
+    const candidate = buildHwRapidQueueForHw(hwRapidActiveHwId, nextMode);
+    if (nextMode && candidate.length === 0) {
+      showToast('همه تکالیف این لیست قبلاً تایید شده‌اند ✅', 'info');
+      return;
+    }
+    hwRapidOnlyUnreviewed = nextMode;
+    hwRapidQueue = candidate;
+    hwRapidIndex = 0;
+    hwPreviewRotation = 0;
+    updateHwRapidFilterBtnUI();
+    renderHwRapidReviewCard();
+  };
+
+  window.rotateHwPreviewImage = function () {
+    hwPreviewRotation = (hwPreviewRotation + 90) % 360;
+    applyHwPreviewRotationStyle();
+  };
+
+  function applyHwPreviewRotationStyle() {
+    const img = document.getElementById('hw-rev-main-img');
+    const box = document.getElementById('hw-rev-img-frame');
+    const lbl = document.getElementById('hw-rev-rot-label');
+    if (!img || !box) return;
+    const isSideways = (hwPreviewRotation % 180) !== 0;
+    img.style.transform = `rotate(${hwPreviewRotation}deg)`;
+    img.style.transition = 'transform 0.2s ease';
+    if (isSideways) {
+      box.style.height = '44vh';
+      img.style.maxWidth = '40vh';
+      img.style.maxHeight = '76vw';
+    } else {
+      box.style.height = '';
+      img.style.maxWidth = '100%';
+      img.style.maxHeight = '44vh';
+    }
+    if (lbl) lbl.textContent = hwPreviewRotation > 0 ? `${toPersianDigits(hwPreviewRotation)}°` : '';
+  }
+
+  window.openHwRapidReview = function (hwId, startStudentId = null) {
+    const hw = homeworks.find(h => Number(h.id) === Number(hwId));
+    if (!hw) return;
+    hwRapidActiveHwId = hw.id;
+    ensureHwRapidControlsInjected();
+
+    let subs;
+    if (startStudentId !== null) {
+      const targetSub = teacherHomeworkSubmissions.find(s => Number(s.homework_id) === Number(hwId) && Number(s.student_id) === Number(startStudentId));
+      hwRapidOnlyUnreviewed = Boolean(targetSub && targetSub.status !== 'approved');
+      subs = buildHwRapidQueueForHw(hwId, hwRapidOnlyUnreviewed);
+    } else {
+      const unrev = buildHwRapidQueueForHw(hwId, true);
+      if (unrev.length > 0) {
+        hwRapidOnlyUnreviewed = true;
+        subs = unrev;
+      } else {
+        hwRapidOnlyUnreviewed = false;
+        subs = buildHwRapidQueueForHw(hwId, false);
+      }
+    }
+
+    if (subs.length === 0) {
+      showToast('هنوز هیچ دانش‌آموزی برای این تکلیف عکسی ارسال نکرده است', 'info');
+      return;
+    }
+
+    hwRapidQueue = subs;
+    hwRapidIndex = 0;
+    hwPreviewRotation = 0;
+    if (startStudentId !== null) {
+      const idx = hwRapidQueue.findIndex(s => Number(s.student_id) === Number(startStudentId));
+      if (idx >= 0) hwRapidIndex = idx;
+    }
+
+    updateHwRapidFilterBtnUI();
+    renderHwRapidReviewCard();
+    const modal = document.getElementById('modal-hw-rapid-review');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  };
+
+  const origStepHwRapidReview = window.stepHwRapidReview;
+  window.stepHwRapidReview = function (delta) {
+    hwPreviewRotation = 0;
+    origStepHwRapidReview(delta);
+  };
+
+  const origSelectHwRapidPreviewImage = window.selectHwRapidPreviewImage;
+  window.selectHwRapidPreviewImage = function (url, thumbIdx) {
+    hwPreviewRotation = 0;
+    origSelectHwRapidPreviewImage(url, thumbIdx);
+    const brokenBox = document.getElementById('hw-rev-broken-fallback');
+    const img = document.getElementById('hw-rev-main-img');
+    if (brokenBox) brokenBox.classList.add('hidden');
+    if (img) img.classList.remove('hidden');
+    applyHwPreviewRotationStyle();
+  };
+
+  window.onHwMainImageError = function (url) {
+    const img = document.getElementById('hw-rev-main-img');
+    const brokenBox = document.getElementById('hw-rev-broken-fallback');
+    if (img) img.classList.add('hidden');
+    if (brokenBox) {
+      brokenBox.classList.remove('hidden');
+      const dl = brokenBox.querySelector('a');
+      if (dl) dl.href = url;
+    }
+  };
+
+  const origRenderHwRapidReviewCard = window.renderHwRapidReviewCard;
+  window.renderHwRapidReviewCard = function () {
+    ensureHwRapidControlsInjected();
+    updateHwRapidFilterBtnUI();
+    origRenderHwRapidReviewCard();
+
+    const sub = hwRapidQueue[hwRapidIndex];
+    if (!sub) return;
+    const hw = homeworks.find(h => Number(h.id) === Number(sub.homework_id));
+    const st = students.find(s => Number(s.id) === Number(sub.student_id));
+    const stName = st ? `${toPersianDigits(st.id)}. ${getStudentDisplayName(st)}` : '';
+    const files = sub.files || [];
+    const imgArea = document.getElementById('hw-rev-image-area');
+
+    if (files.length > 0 && imgArea) {
+      const firstUrl = files[0].url;
+      const thumbsHtml = files.length > 1 ? `
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+          ${files.map((f, idx) => `
+            <button type="button" data-hw-thumb="${idx}" data-url="${escapeHtml(f.url)}" onclick="selectHwRapidPreviewImage(this.dataset.url, ${idx})" class="w-14 h-16 rounded-xl overflow-hidden border border-slate-700 shrink-0 ${idx === 0 ? 'ring-2 ring-teal-400 opacity-100' : 'opacity-70'}">
+              <img src="${escapeHtml(f.url)}" alt="صفحه ${idx + 1}" class="w-full h-full object-cover" />
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+
+      imgArea.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="rotateHwPreviewImage()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 text-xs font-extrabold active:scale-95 transition-all flex items-center gap-1">
+            <span>↻</span>
+            <span>چرخش ۹۰ درجه</span>
+            <span id="hw-rev-rot-label" class="text-[10px] text-amber-300"></span>
+          </button>
+          <button type="button" id="hw-rev-main-img-btn" data-lb-url="${escapeHtml(firstUrl)}" data-lb-name="${escapeHtml(stName + ' — ' + (hw ? hw.title : ''))}" onclick="openImageLightbox(this.dataset.lbUrl, this.dataset.lbName, window.__getHwRotation ? window.__getHwRotation() : 0)" class="px-3 py-1.5 rounded-xl bg-teal-600/20 hover:bg-teal-600/35 border border-teal-500/40 text-teal-200 text-xs font-extrabold active:scale-95 transition-all">
+            🔍 زوم تمام‌صفحه
+          </button>
+        </div>
+
+        <div id="hw-rev-img-frame" onclick="document.getElementById('hw-rev-main-img-btn').click()" class="relative w-full rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 min-h-[220px] max-h-[46vh] flex items-center justify-center cursor-pointer p-1">
+          <img id="hw-rev-main-img" src="${escapeHtml(firstUrl)}" alt="عکس دفتر" onerror="onHwMainImageError(this.src)" class="w-full max-h-[44vh] object-contain" />
+          <div id="hw-rev-broken-fallback" onclick="event.stopPropagation()" class="hidden p-4 text-center space-y-2">
+            <div class="text-2xl">📸⚠️</div>
+            <div class="text-xs font-extrabold text-amber-300">این عکس قدیمی با فرمت ناسازگار (احتمالاً HEIC آیفون) ارسال شده است</div>
+            <p class="text-[11px] text-slate-400">از الان به بعد عکس‌های جدید خودکار تبدیل می‌شوند؛ برای این مورد می‌توانید «نیاز به اصلاح» بزنید یا فایل خام را دانلود کنید.</p>
+            <a href="${escapeHtml(firstUrl)}" target="_blank" download class="inline-block px-3 py-1.5 rounded-xl bg-slate-800 text-teal-300 text-xs font-bold border border-slate-700">⬇️ دانلود فایل اصلی</a>
+          </div>
+        </div>
+        ${thumbsHtml}
+      `;
+      applyHwPreviewRotationStyle();
+    }
+  };
+
+  window.__getHwRotation = () => hwPreviewRotation;
+
+  window.saveHwRapidReview = async function (newStatus) {
+    const sub = hwRapidQueue[hwRapidIndex];
+    if (!sub) return;
+
+    const noteVal = document.getElementById('hw-rev-teacher-note').value.trim();
+    setLoading(true, 'در حال ثبت وضعیت تکلیف...');
+    try {
+      const { error } = await sb
+        .from('homework_submissions')
+        .update({
+          status: newStatus,
+          teacher_note: noteVal || null,
+          reviewed_at: new Date().toISOString()
+        })
+        .eq('id', sub.id);
+      if (error) throw error;
+
+      sub.status = newStatus;
+      sub.teacher_note = noteVal || null;
+      sub.reviewed_at = new Date().toISOString();
+
+      const globalIdx = teacherHomeworkSubmissions.findIndex(s => Number(s.id) === Number(sub.id));
+      if (globalIdx >= 0) teacherHomeworkSubmissions[globalIdx] = { ...sub };
+
+      renderTeacherHomeworks();
+      if (activeHwIdForModal) renderHwSubmissionsModalList();
+      showToast(newStatus === 'approved' ? '✅ تایید شد!' : '🔁 وضعیت «نیاز به اصلاح» ثبت شد');
+
+      hwPreviewRotation = 0;
+      if (hwRapidOnlyUnreviewed && newStatus === 'approved') {
+        hwRapidQueue.splice(hwRapidIndex, 1);
+        if (hwRapidQueue.length === 0) {
+          closeHwRapidReview();
+          showToast('🎉 همه تکالیف بررسی‌نشده تکمیل شدند!');
+          return;
+        }
+        if (hwRapidIndex >= hwRapidQueue.length) hwRapidIndex = hwRapidQueue.length - 1;
+        renderHwRapidReviewCard();
+      } else if (hwRapidIndex < hwRapidQueue.length - 1) {
+        hwRapidIndex++;
+        renderHwRapidReviewCard();
+      } else {
+        closeHwRapidReview();
+        showToast('🎉 بررسی همه تکالیف این لیست به پایان رسید!');
+      }
+    } catch (err) {
+      showToast('خطا در ذخیره بررسی: ' + err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ==================== 9. FULLSCREEN LIGHTBOX ROTATION ====================
+  function ensureLightboxRotateBtn() {
+    const dlBtn = document.getElementById('lightbox-download');
+    if (dlBtn && !document.getElementById('btn-lightbox-rotate')) {
+      const rotBtn = document.createElement('button');
+      rotBtn.id = 'btn-lightbox-rotate';
+      rotBtn.type = 'button';
+      rotBtn.onclick = window.lightboxRotate90;
+      rotBtn.className = 'px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 text-xs font-extrabold active:scale-95';
+      rotBtn.textContent = '↻';
+      rotBtn.title = 'چرخش ۹۰ درجه';
+      dlBtn.insertAdjacentElement('beforebegin', rotBtn);
+    }
+  }
+
+  window.lightboxRotate90 = function () {
+    lightboxRotation = (lightboxRotation + 90) % 360;
+    const img = document.getElementById('lightbox-img');
+    if (img) {
+      img.style.transform = `rotate(${lightboxRotation}deg)`;
+      img.style.transition = 'transform 0.2s ease';
+    }
+  };
+
+  const origOpenImageLightbox = window.openImageLightbox;
+  window.openImageLightbox = function (url, caption, initRot = 0) {
+    ensureLightboxRotateBtn();
+    lightboxRotation = Number(initRot) || 0;
+    origOpenImageLightbox(url, caption);
+    const img = document.getElementById('lightbox-img');
+    if (img) img.style.transform = `rotate(${lightboxRotation}deg)`;
+  };
+
+  // ==================== 10. HOOK INTO REFRESH & BOOT ====================
+  const origRefreshAllData = window.refreshAllData;
+  window.refreshAllData = async function (showSuccessToast = true) {
+    await loadTeacherMedals();
+    await origRefreshAllData(showSuccessToast);
+    ensureParentExtraCardsInjected();
+    renderParentWeeklyCoach();
+  };
+
+  const origOnParentStudentChange = window.onParentStudentChange;
+  window.onParentStudentChange = function () {
+    origOnParentStudentChange();
+    renderParentWeeklyCoach();
+  };
+
+  // Initial injection & medal load
+  ensureParentExtraCardsInjected();
+  loadTeacherMedals().then(() => {
+    renderParentWeeklyCoach();
+    if (typeof isTeacherUnlocked !== 'undefined' && isTeacherUnlocked) {
+      renderTeacherMonitor();
+    }
+  });
+})();
+</script>
+<!-- ==================== END HAMYAR PRO PLUGIN ==================== -->
+
 </body>
 </html>
